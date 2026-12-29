@@ -1,0 +1,189 @@
+/* Keep account forms, GM actions and the hall picker on their original DOM paths. */
+@media (max-width: 840px) {
+  html.agency-android .profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  html.agency-android :is(.profile-card, .profile-sync).p-card {
+    min-width: 0;
+    padding: clamp(14px, 4vw, 20px);
+    overflow-wrap: anywhere;
+  }
+
+  html.agency-android .profile-card .profile-account {
+    gap: 8px 12px;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  html.agency-android .profile-card :is(form, fieldset),
+  html.agency-android .profile-sync form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  html.agency-android .profile-card .p-field {
+    min-width: 0;
+    margin-bottom: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  html.agency-android .profile-card .profile-limit {
+    align-self: flex-end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  html.agency-android .profile-sync summary {
+    min-height: 44px;
+    padding: 10px 0;
+    line-height: 1.6;
+  }
+
+  html.agency-android .profile-sync .sync-panel {
+    margin-top: 8px;
+  }
+
+  html.agency-android .profile-sync .sync-actions button {
+    flex: 1 1 9rem;
+  }
+
+  html.agency-android .profile-card .p-input,
+  html.agency-android .profile-sync :is(input, select),
+  html.agency-android .sys-settings .sys-filter :is(.p-input, .p-select),
+  html.agency-android .sys-filter ~ .sys-dialog .p-input {
+    min-width: 0;
+    width: 100%;
+    min-height: 46px;
+    font-size: 16px;
+    scroll-margin: 72px 0 24px;
+  }
+
+  html.agency-android .profile-card .p-actions .p-btn,
+  html.agency-android .profile-sync button,
+  html.agency-android .sys-settings .sys-account > .p-btn,
+  html.agency-android .sys-filter ~ .sys-footer .p-btn,
+  html.agency-android .sys-filter ~ .sys-dialog .p-btn,
+  html.agency-android .module-directory-head .theme-picker > .p-btn {
+    min-height: 46px;
+    min-width: 46px;
+    font-size: 14px;
+  }
+
+  html.agency-android .profile-card .p-actions .p-btn {
+    width: 100%;
+  }
+
+  /* Only the user directory has .sys-filter. Other settings share .sys-dialog. */
+  html.agency-android .sys-settings .sys-filter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9rem;
+    gap: 10px;
+  }
+
+  html.agency-android .sys-settings .sys-account-head {
+    display: none;
+  }
+
+  html.agency-android .sys-settings .sys-account {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 16px 0;
+    overflow-wrap: anywhere;
+  }
+
+  html.agency-android .sys-settings .sys-account > div:nth-child(2) {
+    grid-column: 1;
+  }
+
+  html.agency-android .sys-settings .sys-account > .p-btn {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  html.agency-android .sys-settings .sys-account .sys-id {
+    font-size: 12px;
+    user-select: all;
+  }
+
+  html.agency-android .sys-filter ~ :is(.sys-success, .p-alert, .sys-footer) {
+    overflow-wrap: anywhere;
+  }
+
+  html.agency-android .sys-filter ~ .sys-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  html.agency-android .sys-filter ~ .sys-footer .p-actions {
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+
+  html.agency-android .sys-filter ~ .sys-dialog {
+    width: min(440px, calc(100vw - 28px));
+    max-height: calc(100vh - 32px);
+    padding: 16px;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  html.agency-android .sys-filter ~ .sys-dialog .sys-heading {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  html.agency-android .sys-filter ~ .sys-dialog .p-actions .p-btn {
+    flex: 1 1 6rem;
+  }
+
+  /* Scope the existing popup to the hall; the public homepage shares ThemePicker. */
+  html.agency-android .module-directory-head .theme-picker-panel {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    width: min(420px, calc(100vw - 28px));
+    max-height: calc(100vh - 48px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+
+  html.agency-android .module-directory-head :is(.theme-picker-list, .theme-picker-option) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  html.agency-android .module-directory-head .theme-picker-option {
+    min-height: 48px;
+    padding: 12px;
+    white-space: normal;
+  }
+
+  html.agency-android .module-directory-head .theme-picker-option[aria-pressed="true"] {
+    box-shadow: inset 4px 0 var(--p-accent);
+  }
+
+  html.agency-android .module-directory-head :is(.theme-picker-description, .theme-picker-note, .theme-picker-author) {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 520px) {
+  html.agency-android .sys-settings :is(.sys-filter, .sys-account) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html.agency-android .sys-settings .sys-account > .p-btn {
+    grid-area: auto;
+    margin-top: 6px;
+    justify-self: stretch;
+  }
+
+  html.agency-android .sys-filter ~ .sys-footer .p-actions {
+    width: 100%;
+  }
+}

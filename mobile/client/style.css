@@ -1,0 +1,6 @@
+html.agency-android .mob-header .android-server { width: 44px; justify-content: center; }
+html.agency-android .mob-header .mob-brand { min-width: 0; }
+@media (max-width: 355px) {
+  html.agency-android .mob-header .mob-brand { font-size: 18px; }
+  html.agency-android .mob-header .mob-brand img { width: 30px; }
+}

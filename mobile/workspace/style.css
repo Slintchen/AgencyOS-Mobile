@@ -1,0 +1,145 @@
+/* PlatformShell only: room and module shells share the base class names. */
+html.agency-android [data-android-workspace] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html.agency-android [data-android-workspace] .platform-topbar {
+  height: auto;
+  min-height: 54px;
+  padding: 4px max(12px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
+  gap: 10px;
+}
+
+html.agency-android [data-android-workspace] .platform-topbar-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+html.agency-android [data-android-workspace] .platform-topbar-right {
+  flex: none;
+  gap: 14px;
+  white-space: nowrap;
+}
+
+html.agency-android [data-android-workspace] .platform-topbar-right > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 5px;
+}
+
+html.agency-android [data-android-workspace] .platform-topbar-right > a.workspace-mobile-home {
+  padding: 0 12px;
+  font-weight: 600;
+  color: var(--p-accent);
+  background: var(--p-accent-tint);
+  border: 1px solid var(--p-accent-line);
+  border-radius: var(--p-radius-m);
+}
+
+html.agency-android .agency-workspace[data-android-workspace] .platform-topbar-right > a.workspace-mobile-home {
+  color: var(--os-paper);
+  background: var(--os-ink);
+  border-color: var(--os-ink);
+  border-radius: 0;
+  border-left: 4px solid var(--os-red);
+}
+
+/* Keep one drawer layout across rotations, including widths above the Web breakpoint. */
+html.agency-android [data-android-workspace] .platform-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}
+
+html.agency-android [data-android-workspace] > .platform-scrim {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  border: none;
+  background: var(--p-overlay);
+  touch-action: none;
+}
+
+html.agency-android [data-android-workspace] > #platform-navigation {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  width: min(336px, calc(100% - 48px));
+  /* Opposing insets let WebView resize the scrollport with the keyboard. */
+  height: auto;
+  padding: max(8px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overscroll-behavior-y: contain;
+  visibility: hidden;
+  transform: translateX(-100%);
+}
+
+html.agency-android [data-android-workspace] > #platform-navigation.is-open {
+  visibility: visible;
+  transform: translateX(0);
+  box-shadow: var(--p-modal-shadow);
+}
+
+html.agency-android [data-android-workspace] .platform-sidebar > * {
+  flex-shrink: 0;
+}
+
+html.agency-android [data-android-workspace] .platform-nav-close {
+  top: max(12px, calc(env(safe-area-inset-top) + 4px));
+  right: 12px;
+}
+
+html.agency-android [data-android-workspace] .platform-brand {
+  min-height: 60px;
+  margin-bottom: 10px;
+  padding: 0 48px 6px 4px;
+}
+
+html.agency-android [data-android-workspace] .platform-nav {
+  gap: 3px;
+  margin-bottom: 12px;
+}
+
+html.agency-android [data-android-workspace] .platform-nav > a,
+html.agency-android [data-android-workspace] .platform-theme-toggle,
+html.agency-android [data-android-workspace] .platform-sidebar-footer > * {
+  min-height: 46px;
+  padding-block: 8px;
+}
+
+@media (max-width: 560px) {
+  html.agency-android [data-android-workspace] .platform-topbar-title {
+    display: none;
+  }
+  html.agency-android [data-android-workspace] .platform-topbar-right {
+    gap: 10px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 390px) {
+  html.agency-android [data-android-workspace] .platform-topbar-right > a[href="/about"] {
+    display: none;
+  }
+}
+
+@media (max-height: 430px) {
+  html.agency-android [data-android-workspace] .platform-topbar {
+    position: static;
+    min-height: 46px;
+    padding-block: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.agency-android [data-android-workspace] > #platform-navigation {
+    transition: none;
+  }
+}

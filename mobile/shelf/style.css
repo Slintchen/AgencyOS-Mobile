@@ -1,0 +1,225 @@
+/* Shared by the store and the personal shelf embedded in Profile. */
+html.agency-android .book-shelf :is(.p-btn, .shelf-tools label),
+html.agency-android .release-picker :is(.p-btn, select, input) {
+  min-height: 46px;
+  min-width: 0;
+  touch-action: manipulation;
+}
+
+html.agency-android .book-shelf .shelf-head h1 {
+  font-size: clamp(32px, 8vw, 44px);
+}
+
+html.agency-android .book-shelf .shelf-head .p-actions {
+  flex: 1 0 min(100%, 280px);
+  max-width: 400px;
+  margin: 0;
+}
+
+html.agency-android .book-shelf .shelf-head .p-btn {
+  flex: 1 0 116px;
+  padding-inline: 6px;
+}
+
+html.agency-android .book-shelf .shelf-space {
+  gap: 6px;
+  margin-block: 14px;
+}
+
+html.agency-android .book-shelf .shelf-space progress {
+  width: 100%;
+}
+
+html.agency-android .book-shelf .shelf-guide {
+  padding: 0 12px;
+  margin-top: 12px;
+}
+
+html.agency-android .book-shelf .shelf-guide summary {
+  padding-block: 11px;
+}
+
+html.agency-android .book-shelf .shelf-guide ol {
+  margin: 0;
+  padding-bottom: 12px;
+}
+
+html.agency-android .book-shelf .shelf-tools {
+  margin: 16px 0;
+  gap: 8px;
+}
+
+html.agency-android .book-shelf .shelf-tools label {
+  gap: 6px;
+  padding-inline: 9px;
+  background: var(--p-surface);
+}
+
+html.agency-android .book-shelf .shelf-tools label:focus-within {
+  border-color: var(--p-accent);
+  box-shadow: inset 0 -2px var(--p-accent);
+}
+
+html.agency-android .book-shelf .shelf-tools input {
+  flex: 1;
+  padding-block: 9px;
+  font-size: 16px;
+}
+
+html.agency-android .book-shelf .shelf-tools .p-btn {
+  padding-inline: 9px;
+}
+
+html.agency-android .book-shelf .shelf-rule {
+  margin-block: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+html.agency-android .book-shelf .shelf-rule b {
+  font-size: 16px;
+  padding: 7px 34px 7px 14px;
+}
+
+html.agency-android .book-shelf .shelf-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 166px), 1fr));
+  gap: 22px 12px;
+}
+
+@media (max-width: 540px) {
+  html.agency-android .book-shelf .shelf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+html.agency-android .book-shelf .book-face strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-top: 9px;
+  font-size: 16px;
+  line-height: 1.4;
+  height: 2.8em;
+}
+
+html.agency-android .book-shelf .book-face:active .shelf-cover {
+  border-color: var(--p-accent);
+  opacity: 0.85;
+}
+
+html.agency-android .book-shelf .shelf-item {
+  gap: 4px;
+}
+
+/* Wrap both actions together on narrow cards, including nested profile layouts. */
+html.agency-android .book-shelf .shelf-item .shelf-actions {
+  gap: 6px;
+  padding-top: 6px;
+}
+
+html.agency-android .book-shelf .shelf-item .p-btn {
+  flex: 1 0 min(100%, 68px);
+  padding-inline: 4px;
+  font-size: 14px;
+  white-space: normal;
+}
+
+/* Preserve the native dialog's focus handling while its content scrolls. */
+html.agency-android .book-shelf .shelf-dialog {
+  box-sizing: border-box;
+  width: min(510px, calc(100vw - 24px));
+  max-height: calc(100vh - 32px);
+  padding: 0 14px 16px;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scroll-padding-top: 64px;
+  line-height: 1.55;
+}
+
+html.agency-android .shelf-dialog .shelf-row {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex-wrap: nowrap;
+  background: var(--p-surface);
+  padding-block: 5px;
+  margin-bottom: 14px;
+}
+
+html.agency-android .shelf-dialog .shelf-row h2 {
+  font-size: 19px;
+}
+
+html.agency-android .shelf-dialog .shelf-row .p-btn {
+  flex: 0 0 46px;
+  padding: 0;
+}
+
+html.agency-android .shelf-dialog .shelf-info {
+  display: flow-root;
+  margin-bottom: 12px;
+}
+
+html.agency-android .shelf-dialog .shelf-info .shelf-cover {
+  float: left;
+  width: 32%;
+  margin: 0 12px 8px 0;
+}
+
+html.agency-android .shelf-dialog .shelf-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr));
+  gap: 8px;
+}
+
+html.agency-android .shelf-dialog .shelf-actions :is(.primary, .danger) {
+  grid-column: 1 / -1;
+}
+
+html.agency-android .shelf-dialog .shelf-actions .danger {
+  margin-top: 8px;
+}
+
+html.agency-android .shelf-dialog :is(.p-input, textarea, input[type="file"]),
+html.agency-android .release-picker :is(input, select) {
+  min-height: 46px;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+
+html.agency-android .shelf-dialog input[type="file"]::file-selector-button {
+  min-height: 44px;
+  border: 1px solid var(--p-line-strong);
+  background: var(--p-surface-alt);
+  color: var(--p-ink);
+}
+
+html.agency-android .shelf-dialog input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+  margin: 0 5px 0 0;
+}
+
+/* The same edition chooser is used in the platform and CoC7 launch dialogs. */
+html.agency-android .release-picker,
+html.agency-android .release-picker .release-picker-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+html.agency-android .release-picker small {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+html.agency-android .release-picker small strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}

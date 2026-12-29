@@ -1,0 +1,260 @@
+/* The shell is shared with rooms and editors; data-coc-lobby follows the router. */
+html.agency-android [data-coc-lobby] .abyss-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--char-soft);
+  letter-spacing: 0.04em;
+}
+
+html.agency-android [data-coc-lobby] .coc-lobby-links {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: auto;
+  gap: 4px;
+  font: 600 14px/1.4 var(--serif);
+  letter-spacing: normal;
+}
+
+html.agency-android [data-coc-lobby] .coc-lobby-links a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  color: var(--ink);
+  border-bottom: 2px solid transparent;
+}
+
+html.agency-android [data-coc-lobby] .coc-lobby-links a.active {
+  color: var(--brass-ink);
+  border-color: currentColor;
+}
+
+html.agency-android [data-coc-lobby] :is(button, .abyss-primary, .abyss-check, .abyss-sidebar a,
+  .coc-lobby-links a, .abyss-back, .abyss-section-title > a, .abyss-note a, .abyss-empty a,
+  .abyss-detail-grid a, .abyss-scenario-header a, .abyss-modal p > a) {
+  min-height: 46px;
+  max-width: 100%;
+  touch-action: manipulation;
+}
+
+html.agency-android [data-coc-lobby] :is(.abyss-detail-grid a, .abyss-scenario-header a, .abyss-modal p > a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+html.agency-android [data-coc-lobby] :is(.abyss-menu, .abyss-modal > header > button) {
+  min-width: 46px;
+}
+
+html.agency-android [data-coc-lobby] :is(.abyss-main > main, .abyss-modal) {
+  overflow-wrap: anywhere;
+}
+
+html.agency-android [data-coc-lobby] :is(.abyss-section-title, .abyss-scenario-meta, .abyss-scenario header) {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+/* The fixed backdrop sizes the dialog even on WebViews without dynamic viewport units. */
+html.agency-android [data-coc-lobby] .abyss-overlay {
+  box-sizing: border-box;
+  padding: 6px;
+}
+
+html.agency-android [data-coc-lobby] .abyss-modal {
+  min-width: 0;
+  max-height: 100%;
+  scroll-padding-block: 12px;
+}
+
+html.agency-android [data-coc-lobby] .abyss-modal > header {
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+}
+
+html.agency-android [data-coc-lobby] :is(.abyss-modal, .abyss-history-filters)
+  :is(select, input:not([type="radio"]):not([type="checkbox"]), textarea) {
+  min-height: 46px;
+  font-size: 16px;
+}
+
+html.agency-android [data-coc-lobby] .coc-studio-launch summary {
+  padding-block: 11px;
+}
+
+/* Use the existing paired input and description for selection feedback. */
+html.agency-android [data-coc-lobby] :is(.abyss-card-options, .abyss-join-mode) > label {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px;
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+
+html.agency-android [data-coc-lobby] .abyss-modal :is(input[type="radio"], input[type="checkbox"]) {
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+}
+
+html.agency-android [data-coc-lobby] :is(.abyss-card-options, .abyss-join-mode) input:checked + * {
+  color: var(--blood-ink);
+  padding-left: 8px;
+  border-left: 3px solid currentColor;
+}
+
+html.agency-android [data-coc-lobby] .abyss-card-options {
+  max-height: clamp(150px, 38vh, 380px);
+}
+
+@media (min-width: 851px) {
+  html.agency-android [data-coc-lobby] .abyss-menu {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  html.agency-android [data-coc-lobby] :is(.abyss-main > main, .abyss-modal) {
+    border-width: 20px 14px 14px;
+    padding: 4px 5px 12px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-hero {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 4px 0 16px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-hero-art {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 36%;
+    margin: 0;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-hero h1 {
+    margin: 8px 0 12px;
+    min-height: 25vw;
+    font-size: clamp(24px, 7.3vw, 40px);
+    line-height: 1.4;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-hero p {
+    margin: 0 0 12px;
+    line-height: 1.75;
+    font-size: clamp(13px, 4vw, 16px);
+  }
+
+  html.agency-android [data-coc-lobby] :is(.abyss-hero, .abyss-page-title, .abyss-modal > form, .abyss-modal) > .abyss-primary,
+  html.agency-android [data-coc-lobby] .abyss-hero .abyss-primary {
+    width: 100%;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-metrics a {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 10px 4px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-note {
+    margin-top: 20px;
+    padding: 10px;
+    gap: 4px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-page-title {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-page-title p {
+    margin-bottom: 4px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-history-filters {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-history-filters .abyss-search {
+    flex-basis: 100%;
+    max-width: none;
+    padding-inline: 8px;
+    gap: 6px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-history-filters > select {
+    flex: 1 1 140px;
+    max-width: none;
+    padding-inline: 6px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-scenario-grid {
+    gap: 12px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-scenario {
+    min-width: 0;
+    padding: 22px;
+    transform: none;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-scenario:active {
+    transform: scale(0.985);
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-scenario h2 {
+    font-size: 23px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-scenario > p {
+    min-height: 0;
+    text-align: start;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-back {
+    margin-bottom: 6px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-scenario-header {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+  }
+
+  html.agency-android [data-coc-lobby] :is(.abyss-scenario-header, .abyss-roster) .abyss-actions {
+    gap: 8px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-scenario-header .abyss-actions > :is(button, a) {
+    flex: 1 1 118px;
+    justify-content: center;
+    padding-inline: 10px;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-scenario-header .abyss-actions > .abyss-primary {
+    flex-basis: 100%;
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-modal .abyss-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html.agency-android [data-coc-lobby] .abyss-modal fieldset {
+    padding: 10px 8px;
+  }
+}
+
+@media (max-width: 365px) {
+  html.agency-android [data-coc-lobby] .abyss-topbar > span {
+    display: none;
+  }
+}

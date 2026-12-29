@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {stripTypeScriptTypes} from 'node:module';
+import vm from 'node:vm';
+const code = readFileSync(new URL('../mobile/client/index.ts', import.meta.url), 'utf8').replace("import './style.css';", '');
+const run = stripTypeScriptTypes(code);
+vm.runInNewContext(run + `
+  const child = { value: 42 };
+  const item = {a: child, b: child, array: [child, undefined], nil: null};
+  item.self = item;
+  const result = structuredClone(item);
+  assert.notEqual(result, item);
+  assert.equal(result.self, result);
+  assert.equal(result.a, result.b);
+  assert.equal(result.a, result.array[0]);
+  assert.equal(result.array.length, 2);
+  assert.notEqual(result.a, child);
+  assert.equal(result.nil, null);
+  assert.equal(structuredClone(undefined), undefined);
+  assert.throws(() => structuredClone(new Date()), {name: 'DataCloneError'});
+  assert.throws(() => structuredClone({f: () => {}}), {name: 'DataCloneError'});
+  assert.equal(structuredClone(JSON.parse('{"__proto__":123}')).__proto__, 123);
+`, {assert, DOMException});
+vm.runInNewContext(run + 'assert.equal(structuredClone, native)', {assert, structuredClone, native: structuredClone});
+console.log('Android data fallback passed');

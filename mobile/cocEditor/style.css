@@ -1,0 +1,232 @@
+/* Personnel files keep the original paper, clip and night-mode palette. */
+html.agency-android :is(.abyss-card-grid, .abyss-dossier-head, .abyss-character-form) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+html.agency-android .abyss-card-grid .abyss-dossier:hover { transform: none; }
+html.agency-android .abyss-card-grid .abyss-dossier:active { transform: translateY(2px); }
+html.agency-android .abyss-card-grid ~ .abyss-history-pages button { min-height: 44px; }
+html.agency-android .abyss-card-grid ~ .abyss-overlay .abyss-modal,
+html.agency-android .abyss-character-form ~ .abyss-overlay .abyss-modal,
+html.agency-android .abyss-character-form .abyss-overlay .abyss-modal {
+  min-width: 0;
+  max-height: 100%;
+  overflow-wrap: anywhere;
+}
+html.agency-android .abyss-card-grid ~ .abyss-overlay .abyss-upload input { max-width: 100%; }
+html.agency-android .abyss-dossier-head .abyss-portrait-confirm { flex-wrap: wrap; }
+html.agency-android .abyss-dossier-head button,
+html.agency-android .abyss-character-form :is(button, select, input:not([type=checkbox]):not([type=radio])) {
+  min-height: 44px;
+  max-width: 100%;
+}
+html.agency-android .abyss-character-form :is(input, select, textarea, button) {
+  scroll-margin-block: 116px 100px;
+}
+html.agency-android .abyss-character-form :is(.abyss-section-title, .abyss-weapon-slot header) {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+html.agency-android .abyss-character-form :is(.abyss-form-grid > *, .abyss-weapon-facts > *) { min-width: 0; }
+html.agency-android .abyss-character-form .coc-occupation { grid-column: 1 / -1; }
+html.agency-android .abyss-character-form .coc-occupation label { margin-bottom: 10px; }
+html.agency-android .abyss-character-form .coc-occupation small { color: var(--blood-ink); }
+
+/* A jump index, not tabs that hide inputs: even a locked dossier can be navigated. */
+html.agency-android .abyss-character-form .coc-sheet-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-bottom: 12px;
+  border-block: 1px solid var(--rule-strong);
+  background: var(--paper-light);
+  box-shadow: 0 4px 8px #30241222;
+}
+html.agency-android .abyss-character-form .coc-sheet-tabs button {
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+}
+html.agency-android .abyss-character-form .coc-sheet-tabs button + button {
+  border-left: 1px solid var(--rule);
+}
+html.agency-android .abyss-character-form .coc-sheet-tabs button:is(:focus, :active) {
+  color: var(--blood-ink);
+  box-shadow: inset 0 -3px var(--blood);
+}
+html.agency-android .abyss-character-form > fieldset > .abyss-panel { scroll-margin-top: 54px; }
+html.agency-android .abyss-character-form .abyss-budget {
+  position: sticky;
+  top: 46px;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, .8fr);
+  gap: 4px;
+  margin: 10px 0;
+  padding: 8px 2px;
+  background: var(--paper-light);
+  font-size: clamp(12px, 3.4vw, 15px);
+  line-height: 1.5;
+  text-align: center;
+}
+html.agency-android .abyss-character-form .abyss-budget .over {
+  color: var(--blood-ink);
+  text-decoration: underline double;
+}
+html.agency-android .abyss-character-form .abyss-savebar {
+  bottom: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+}
+html.agency-android .abyss-character-form .abyss-savebar > div {
+  max-height: 18vh;
+  overflow: auto;
+}
+html.agency-android .abyss-character-form .abyss-savebar > div:empty { display: none; }
+html.agency-android .abyss-character-form .abyss-savebar > button { flex: 1 0 100%; }
+
+@media (max-width: 760px) {
+  html.agency-android .abyss-card-grid { gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  html.agency-android .abyss-card-grid .abyss-dossier {
+    grid-template-columns: 72px minmax(0, 1fr);
+    padding-inline: 12px;
+    column-gap: 14px;
+  }
+  html.agency-android .abyss-card-grid .abyss-avatar { width: 72px; height: 94px; }
+  html.agency-android .abyss-dossier-head { align-items: flex-start; gap: 12px; }
+  html.agency-android .abyss-dossier-head > .abyss-avatar { width: 80px; height: 104px; }
+  html.agency-android .abyss-dossier-head > div { min-width: 0; }
+  html.agency-android .abyss-dossier-head h1 { font-size: 24px; }
+  html.agency-android .abyss-character-form > fieldset > .abyss-panel { padding: 10px 6px; }
+  html.agency-android .abyss-character-form .abyss-toggle { gap: 6px; }
+  html.agency-android .abyss-character-form .abyss-toggle button { padding: 8px 5px; }
+  html.agency-android .abyss-character-form .abyss-stat-grid { gap: 8px; }
+  html.agency-android .abyss-character-form .abyss-resource-grid strong { font-size: 20px; }
+  html.agency-android .abyss-character-form .abyss-point-rule { padding: 6px 10px; font-size: 14px; }
+  html.agency-android .abyss-character-form .abyss-search { max-width: none; margin-bottom: 8px; }
+  html.agency-android .abyss-character-form :is(.abyss-random-table, .abyss-skills-table) {
+    border: 0;
+    background: none;
+  }
+  html.agency-android .abyss-character-form .abyss-skills-table { max-height: clamp(200px, 50vh, 520px); }
+  html.agency-android .abyss-character-form :is(.abyss-random-table, .abyss-skills-table, .abyss-sheet-scroll)
+    :is(table, tbody) {
+    display: block;
+    min-width: 0;
+    white-space: normal;
+  }
+  /* Keep header labels available to assistive technology. */
+  html.agency-android .abyss-character-form :is(.abyss-random-table, .abyss-skills-table, .abyss-sheet-scroll) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  html.agency-android .abyss-character-form :is(.abyss-random-table, .abyss-skills-table, .abyss-sheet-scroll) tbody tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px 6px;
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 6px;
+    border: 1px solid var(--rule);
+    background: var(--paper-light);
+  }
+  html.agency-android .abyss-character-form :is(.abyss-random-table, .abyss-skills-table, .abyss-sheet-scroll) tbody tr > :is(td, th) {
+    min-width: 0;
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: center;
+    white-space: normal;
+  }
+  html.agency-android .abyss-character-form :is(.abyss-random-table, .abyss-skills-table, .abyss-sheet-scroll) td::before {
+    display: block;
+    color: var(--ink-soft);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  html.agency-android .abyss-character-form :is(.abyss-random-table, .abyss-skills-table, .abyss-background-table) input:is([type=radio], [type=checkbox]) {
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    vertical-align: middle;
+  }
+  /* Eight stats flow into two rows; the radio stays beside the group total. */
+  html.agency-android .abyss-character-form .abyss-random-table tbody tr.selected {
+    border-color: var(--blood);
+    box-shadow: inset 3px 0 var(--blood);
+  }
+  html.agency-android .abyss-character-form .abyss-random-table td[data-stat]::before { content: attr(data-stat); }
+  html.agency-android .abyss-character-form .abyss-random-table td:nth-last-child(2) {
+    grid-area: 1 / 2 / 2 / 4;
+    color: var(--blood-ink);
+    font-weight: 700;
+  }
+  html.agency-android .abyss-character-form .abyss-random-table td:nth-last-child(2)::before { content: "合计 "; display: inline; }
+  html.agency-android .abyss-character-form .abyss-random-table td:last-child { grid-area: 1 / 4; }
+  html.agency-android .abyss-character-form .abyss-random-table th::before { content: "组 "; }
+
+  /* First row: check, name/specialty, total. Second: the four source values. */
+  html.agency-android .abyss-character-form .abyss-skills-table tbody tr:focus-within { border-color: var(--blood-ink); }
+  html.agency-android .abyss-character-form .abyss-skills-table tbody tr td:nth-child(2) {
+    grid-column: span 2;
+    text-align: left;
+    font-weight: 700;
+  }
+  html.agency-android .abyss-character-form .abyss-skills-table td:last-child {
+    grid-area: 1 / 4;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--blood-ink);
+  }
+  html.agency-android .abyss-character-form .abyss-skills-table td:first-child::before { content: "本职"; }
+  html.agency-android .abyss-character-form .abyss-skills-table td:nth-child(3)::before { content: "初始"; }
+  html.agency-android .abyss-character-form .abyss-skills-table td:nth-child(4)::before { content: "职业"; }
+  html.agency-android .abyss-character-form .abyss-skills-table td:nth-child(5)::before { content: "兴趣"; }
+  html.agency-android .abyss-character-form .abyss-skills-table td:nth-child(6)::before { content: "成长"; }
+  html.agency-android .abyss-character-form .abyss-skills-table td:last-child::before { content: "成功率"; }
+  html.agency-android .abyss-character-form .abyss-skills-table tbody td input:not([type=checkbox]) {
+    width: 100%;
+    padding: 4px;
+    font-size: 16px;
+  }
+
+  /* The full story used to span eight rows. Give it a separate final grid row. */
+  html.agency-android .abyss-character-form .abyss-background-table tbody {
+    display: grid;
+    grid-auto-flow: row dense;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 6px;
+  }
+  html.agency-android .abyss-character-form .abyss-background-table tbody tr { display: contents; }
+  html.agency-android .abyss-character-form .abyss-background-table tbody tr > th { text-align: left; }
+  html.agency-android .abyss-character-form .abyss-background-table tbody tr > td:nth-child(3) { grid-column: 2; }
+  html.agency-android .abyss-character-form .abyss-background-table tbody tr > td:nth-child(2) { grid-column: 1 / -1; }
+  html.agency-android .abyss-character-form .abyss-background-table tbody tr > td:nth-child(3):not(:empty)::before {
+    content: "标记 "; display: inline;
+  }
+  html.agency-android .abyss-character-form .abyss-background-table .abyss-story-cell { grid-column: 1 / -1; order: 1; }
+  html.agency-android .abyss-character-form .abyss-background-table .abyss-story-cell::before { content: "故事详述"; text-align: left; }
+  html.agency-android .abyss-character-form .abyss-background-table .abyss-story-cell textarea { min-height: 150px; height: 36vh; }
+  html.agency-android .abyss-character-form .abyss-sheet-scroll table:not(.abyss-background-table) tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html.agency-android .abyss-character-form .abyss-sheet-scroll table:not(.abyss-background-table) input { min-width: 0; }
+  html.agency-android .abyss-character-form .abyss-sheet-scroll table:not(.abyss-background-table) td:first-child::before { content: "生活水平"; }
+  html.agency-android .abyss-character-form .abyss-sheet-scroll table:not(.abyss-background-table) td:nth-child(2)::before { content: "现金"; }
+  html.agency-android .abyss-character-form .abyss-sheet-scroll table:not(.abyss-background-table) td:nth-child(3)::before { content: "其他资产"; }
+  html.agency-android .abyss-character-form .abyss-sheet-scroll table:not(.abyss-background-table) td:last-child::before { content: "消费水平"; }
+}
+@media (max-height: 520px) {
+  html.agency-android .abyss-character-form :is(.abyss-savebar, .abyss-budget) { position: static; }
+}

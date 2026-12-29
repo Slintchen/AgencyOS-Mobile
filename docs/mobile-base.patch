@@ -1,0 +1,5694 @@
+diff --git a/apps/web/src/App.tsx b/apps/web/src/App.tsx
+index b89a894..7c2583a 100644
+--- a/apps/web/src/App.tsx
++++ b/apps/web/src/App.tsx
+@@ -48,6 +48,7 @@ const ModuleDirectory = lazy(() =>
+ );
+ const About = lazy(() => import("./About").then((m) => ({ default: m.About })));
+ const AuthPage = lazy(() => import("./AuthPage").then((m) => ({ default: m.AuthPage })));
++const MobilePage = lazy(() => import("./mobile/MobilePage"));
+ const TaWorkspaceLayout = lazy(() =>
+   import("./module-ui/taEntry").then((m) => ({ default: m.TaWorkspaceLayout })),
+ );
+@@ -102,6 +103,17 @@ function AppRoutes() {
+     <>
+       <Routes>
+         <Route path="/" element={<HomeRoute />} />
++        {(["", "register", "gm", "modules", "me"] as const).map((page) => (
++          <Route
++            key={page}
++            path={page ? `/mobile/${page}` : "/mobile"}
++            element={
++              <Lazy label="正在打开手机版…">
++                <MobilePage page={page} />
++              </Lazy>
++            }
++          />
++        ))}
+         <Route
+           path="/about"
+           element={
+diff --git a/apps/web/src/AuthPage.tsx b/apps/web/src/AuthPage.tsx
+index 14704bd..8064da3 100644
+--- a/apps/web/src/AuthPage.tsx
++++ b/apps/web/src/AuthPage.tsx
+@@ -1,5 +1,5 @@
+ import { useEffect, useRef, useState } from "react";
+-import type { FormEvent } from "react";
++import type { FormEvent, ReactNode } from "react";
+ import { Link, Navigate, useNavigate } from "react-router-dom";
+ import { ArrowLeft, ShieldCheck } from "lucide-react";
+ import { ApiError, post } from "./api";
+@@ -18,7 +18,17 @@ import {
+ } from "./browserLogin";
+ import "./login-options.css";
+ 
+-export function AuthPage({ mode }: { mode: "register" | "player" | "gm" }) {
++function AccountFrame({ mobile, children }: { mobile: boolean; children: ReactNode }) {
++  return mobile ? <>{children}</> : <PlatformFrame page="account">{children}</PlatformFrame>;
++}
++
++export function AuthPage({
++  mode,
++  mobile = false,
++}: {
++  mode: "register" | "player" | "gm";
++  mobile?: boolean;
++}) {
+   const [error, setError] = useState("");
+   const [temporary, setTemporary] = useState(false);
+   const [busy, setBusy] = useState(false);
+@@ -51,7 +61,8 @@ export function AuthPage({ mode }: { mode: "register" | "player" | "gm" }) {
+     return () => controller.abort();
+   }, [allowAutofill, loading, register, user]);
+ 
+-  if (!loading && user) return <Navigate to={loginDestination(user)} replace />;
++  if (!loading && user)
++    return <Navigate to={mobile ? "/mobile" : loginDestination(user)} replace />;
+ 
+   function chooseCookies(choice: "allow" | "deny") {
+     saveCookieChoice(choice);
+@@ -115,7 +126,7 @@ export function AuthPage({ mode }: { mode: "register" | "player" | "gm" }) {
+         if (allowAutofill) void savePassword(result.user.email, temporary ? newPassword : password);
+       }
+       login(result.user, result.token);
+-      navigate(loginDestination(result.user));
++      navigate(mobile ? "/mobile" : loginDestination(result.user), { replace: mobile });
+     } catch (e) {
+       if (e instanceof ApiError && e.code === "TEMPORARY_PASSWORD") setTemporary(true);
+       setError((e as Error).message);
+@@ -124,19 +135,23 @@ export function AuthPage({ mode }: { mode: "register" | "player" | "gm" }) {
+     }
+   }
+   return (
+-    <PlatformFrame page="account">
++    <AccountFrame mobile={mobile}>
+       <main className="os-account-main">
+-        <div className="os-welcome" aria-hidden="true">
+-          <div className="os-die-line">
+-            <RunDie />
+-            <span>按下运行</span>
++        {!mobile && (
++          <div className="os-welcome" aria-hidden="true">
++            <div className="os-die-line">
++              <RunDie />
++              <span>按下运行</span>
++            </div>
++            <div className="os-welcome-end">开始跑团。</div>
+           </div>
+-          <div className="os-welcome-end">开始跑团。</div>
+-        </div>
++        )}
+         <section className="os-form-panel">
+-          <Link className="os-back" to="/">
+-            <ArrowLeft size={15} /> 返回平台首页
+-          </Link>
++          {!mobile && (
++            <Link className="os-back" to="/">
++              <ArrowLeft size={15} /> 返回平台首页
++            </Link>
++          )}
+           <div className="auth-form-wrap">
+             <h1>
+               {temporary ? "设置新密码" : register ? "注册账号" : gm ? "平台 GM 登录" : "用户登录"}
+@@ -148,7 +163,9 @@ export function AuthPage({ mode }: { mode: "register" | "player" | "gm" }) {
+                   ? "创建 AgencyOS 账号后，在模块大厅选择规则和跑团房间。"
+                   : gm
+                     ? "仅限平台 GM 使用。分公司总经理请使用普通登录入口。"
+-                    : "登录后进入模块大厅，继续您的跑团。"}
++                    : mobile
++                      ? "登录后选择规则，或回到上次的团桌。"
++                      : "登录后进入模块大厅，继续您的跑团。"}
+             </p>
+             <form onSubmit={submit}>
+               {register && (
+@@ -292,25 +309,33 @@ export function AuthPage({ mode }: { mode: "register" | "player" | "gm" }) {
+             <div className="auth-switch">
+               {register ? (
+                 <>
+-                  已有账号？<Link to="/login">用户登录</Link>
++                  已有账号？<Link to={mobile ? "/mobile" : "/login"}>用户登录</Link>
+                 </>
+               ) : gm ? (
+-                <Link to="/login">返回用户登录</Link>
++                <Link to={mobile ? "/mobile" : "/login"}>返回用户登录</Link>
+               ) : (
+                 <>
+-                  还没有账号？<Link to="/register">注册账号</Link>
++                  还没有账号？<Link to={mobile ? "/mobile/register" : "/register"}>注册账号</Link>
+                 </>
+               )}
+               {!gm && (
+-                <Link className="gm-link" to="/login/gm">
++                <Link className="gm-link" to={mobile ? "/mobile/gm" : "/login/gm"}>
+                   <ShieldCheck size={15} />
+                   平台 GM 登录
+                 </Link>
+               )}
+             </div>
++            {!mobile && (
++              <Link
++                className="mobile-entry"
++                to={gm ? "/mobile/gm" : register ? "/mobile/register" : "/mobile"}
++              >
++                使用手机版
++              </Link>
++            )}
+           </div>
+         </section>
+       </main>
+-    </PlatformFrame>
++    </AccountFrame>
+   );
+ }
+diff --git a/apps/web/src/Room.tsx b/apps/web/src/Room.tsx
+index 31bfed9..b345b9a 100644
+--- a/apps/web/src/Room.tsx
++++ b/apps/web/src/Room.tsx
+@@ -25,6 +25,8 @@ import {
+   upload,
+ } from "./api";
+ import { AgencyIcon } from "./agency/AgencyIcon";
++import { FocusChat, RoomBar } from "./mobile/RoomBar";
++import { useMobileRoom } from "./mobile/roomMode";
+ import { TableTools } from "./platform/TableTools";
+ import { useEmployee } from "./Company";
+ import {
+@@ -87,6 +89,12 @@ function mergeMessages(current: any[], incoming: any[], liveAt?: number) {
+ }
+ 
+ export function FieldRoom() {
++  const { id } = useParams();
++  const { sessionGen } = useEmployee();
++  return <SessionField key={`${id}:${sessionGen}`} />;
++}
++function SessionField() {
++  const { mobile, toggle } = useMobileRoom();
+   const { id } = useParams();
+   const { user, sessionGen } = useEmployee();
+   const room = useResource<any>(`/ta/rooms/${id}`);
+@@ -182,7 +190,7 @@ export function FieldRoom() {
+   }, [latestMessage?.id, latestMessage?.roll?.adjustments?.length, tab]);
+   async function send(e: FormEvent) {
+     e.preventDefault();
+-    if (!text.trim()) return;
++    if (sending || !text.trim()) return;
+     setSending(true);
+     setError("");
+     try {
+@@ -277,8 +285,16 @@ export function FieldRoom() {
+           <Loading />
+         ) : (
+           <div className="field-body">
+-            <section className="chat-main">
++            <section className={mobile ? "chat-main m2-room" : "chat-main"}>
++              {mobile && (
++                <RoomBar
++                  title={mission?.name ?? "外勤通讯"}
++                  detail={`三角机构 · ${!canInteract ? "只读" : connected ? "已连接" : "连接中…"}`}
++                  close={toggle}
++                />
++              )}
+               <div className="chat-toolbar">
++                {!mobile && <FocusChat open={toggle} />}
+                 <div className="tabs">
+                   <button className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>
+                     <MessageSquare size={15} />
+@@ -314,7 +330,12 @@ export function FieldRoom() {
+                   <Notice>{error}</Notice>
+                 </div>
+               )}
+-              <div className="message-stream" aria-live="polite" aria-relevant="additions">
++              <div
++                className="message-stream"
++                data-m2-feed=""
++                aria-live="polite"
++                aria-relevant="additions"
++              >
+                 <div className="stream-start">
+                   <span>▲</span>
+                   <b>{active ? "外勤通讯记录" : "外勤通讯已归档"}</b>
+@@ -413,7 +434,12 @@ export function FieldRoom() {
+                         disabled={sending}
+                         onChange={(e) => setText(e.target.value)}
+                         onKeyDown={(e) => {
+-                          if (e.key === "Enter" && !e.shiftKey) {
++                          if (
++                            e.key === "Enter" &&
++                            !e.shiftKey &&
++                            !e.nativeEvent.isComposing &&
++                            e.keyCode !== 229
++                          ) {
+                             e.preventDefault();
+                             if (text.trim()) void send(e);
+                           }
+diff --git a/apps/web/src/coc7/Characters.tsx b/apps/web/src/coc7/Characters.tsx
+index b957956..3bff260 100644
+--- a/apps/web/src/coc7/Characters.tsx
++++ b/apps/web/src/coc7/Characters.tsx
+@@ -1321,11 +1321,13 @@ export function ResourceEditor({
+   close,
+   saved,
+   scenarioId,
++  compact,
+ }: {
+   card: Card;
+   close: () => void;
+   saved: (c: Card) => void;
+   scenarioId?: string;
++  compact?: boolean;
+ }) {
+   // Values typed against an older version of the sheet would undo what happened since.
+   const [version] = useState(card.version);
+@@ -1365,29 +1367,63 @@ export function ResourceEditor({
+     >
+       <form onSubmit={submit}>
+         <CocDraftNotice scope={scope} locked={busy} />
+-        <div className="abyss-form-grid">
+-          {(["hp", "mp", "san", "luck"] as const).map((k) => (
+-            <label key={k}>
+-              {{ hp: "HP", mp: "MP", san: "理智", luck: "幸运" }[k]}
++        <div className={compact ? "m3-counters" : "abyss-form-grid"}>
++          {(["hp", "mp", "san", "luck"] as const).map((k) => {
++            const name = { hp: "HP", mp: "MP", san: "理智", luck: "幸运" }[k];
++            const max = {
++              hp: card.derived.hpMax,
++              mp: card.derived.mpMax,
++              san: card.derived.sanMax,
++              luck: 99,
++            }[k];
++            const input = (
+               <input
++                aria-label={name}
+                 type="number"
+                 min={0}
+-                max={
+-                  k === "hp"
+-                    ? card.derived.hpMax
+-                    : k === "mp"
+-                      ? card.derived.mpMax
+-                      : k === "san"
+-                        ? card.derived.sanMax
+-                        : 99
+-                }
++                max={max}
++                disabled={busy}
+                 required
+                 value={r[k]}
+                 onChange={(e) => setR((s) => ({ ...s, [k]: Number(e.target.value) }))}
+               />
+-            </label>
+-          ))}
++            );
++            if (!compact)
++              return (
++                <label key={k}>
++                  {name}
++                  {input}
++                </label>
++              );
++            const step = (delta: number) =>
++              setR((s) => ({ ...s, [k]: Math.max(0, Math.min(max, s[k] + delta)) }));
++            return (
++              <div key={k}>
++                <span>
++                  {name} <small>上限 {max}</small>
++                </span>
++                <button
++                  type="button"
++                  disabled={busy || r[k] <= 0}
++                  aria-label={`减少${name}`}
++                  onClick={() => step(-1)}
++                >
++                  −
++                </button>
++                {input}
++                <button
++                  type="button"
++                  disabled={busy || r[k] >= max}
++                  aria-label={`增加${name}`}
++                  onClick={() => step(1)}
++                >
++                  +
++                </button>
++              </div>
++            );
++          })}
+         </div>
++        {compact && <p className="abyss-muted">保存后，调整原因和数值变化将发到调查员所在频道。</p>}
+         <label>
+           调整原因
+           <input
+diff --git a/apps/web/src/coc7/InvestigationTools.tsx b/apps/web/src/coc7/InvestigationTools.tsx
+index 7b8dcb9..19c8602 100644
+--- a/apps/web/src/coc7/InvestigationTools.tsx
++++ b/apps/web/src/coc7/InvestigationTools.tsx
+@@ -23,9 +23,11 @@ export function InvestigationTools({
+   scenario: s,
+   me,
+   chat,
++  drawerTarget,
+ }: {
+   scenario: Scenario;
+   me: string;
++  drawerTarget?: HTMLElement | null;
+   /** The room's chat, once the investigation has one. */
+   chat?: RoomChat;
+ }) {
+@@ -59,6 +61,7 @@ export function InvestigationTools({
+       )}
+       <TableTools
+         moduleId="coc7"
++        drawerTarget={drawerTarget}
+         tableId={s.id}
+         me={me}
+         host={host}
+diff --git a/apps/web/src/coc7/Rolls.tsx b/apps/web/src/coc7/Rolls.tsx
+index b18b5a1..3904f5f 100644
+--- a/apps/web/src/coc7/Rolls.tsx
++++ b/apps/web/src/coc7/Rolls.tsx
+@@ -6,7 +6,7 @@ import type { FormEvent } from "react";
+ import { Dices } from "lucide-react";
+ import { post } from "../api";
+ import { clearDraft, useDraftBusy, useDraftRef, useDraftScope, useDraftState } from "../drafts";
+-import { CocDraftNotice, CocError, CocModal } from "./shared";
++import { CocDraftNotice, CocError, CocModal, skillName } from "./shared";
+ import { difficultyLabel, fellShort, levelLabel } from "./types";
+ import type { Card, Catalog, Message } from "./types";
+ 
+@@ -16,7 +16,15 @@ export function RollResult({ message, animate }: { message: Message; animate: bo
+     return r.terms ? (
+       <FreeDiceResult roll={r} terms={r.terms} />
+     ) : (
+-      <CustomRollResult roll={r} animate={animate} />
++      <CustomRollResult
++        roll={r}
++        animate={animate}
++        purpose={
++          message.content.startsWith(`${r.expression}：`)
++            ? message.content.slice(r.expression.length + 1)
++            : r.purpose
++        }
++      />
+     );
+   if (r.kind === "damage")
+     return (
+@@ -54,9 +62,11 @@ export function RollResult({ message, animate }: { message: Message; animate: bo
+ function CustomRollResult({
+   roll: r,
+   animate,
++  purpose,
+ }: {
+   roll: Extract<NonNullable<Message["roll"]>, { kind: "custom" }>;
+   animate: boolean;
++  purpose?: string;
+ }) {
+   const [shown, setShown] = useState(animate ? 0 : r.results.length);
+   useEffect(() => {
+@@ -81,6 +91,7 @@ function CustomRollResult({
+   return (
+     <div className="abyss-roll">
+       <small>自定义骰 · {r.expression}</small>
++      {purpose && purpose !== "自定义掷骰" && <p>{purpose}</p>}
+       <ol className="abyss-custom-dice">
+         {r.results.map((n, i) => (
+           <li key={i} className={i < shown ? "revealed" : ""}>
+@@ -185,25 +196,34 @@ function PercentileRollResult({
+     </div>
+   );
+ }
+-const rollDraft = (endpoint: string) => `coc-roll:${endpoint}`;
++export type RollPreset = {
++  characterId: string;
++  kind: "skill" | "attribute" | "sanity" | "luck";
++  key: string;
++};
++// A check opened on a sheet must not inherit a pending action for another skill or seat.
++const rollDraft = (endpoint: string, preset?: RollPreset) =>
++  `coc-roll:${endpoint}` + (preset ? `:${preset.characterId}:${preset.kind}:${preset.key}` : "");
+ export function RollForm({
+   characters,
+   catalog,
+   endpoint,
++  preset,
+   channels,
+   rolled,
+ }: {
+   characters: Card[];
+   catalog: Catalog;
+   endpoint: string;
++  preset?: RollPreset;
+   /** The scene channels the roll may go to; none in a whisper. */
+   channels?: Channels;
+   rolled: (m: Message) => void;
+ }) {
+-  const scope = useDraftScope(rollDraft(endpoint));
++  const scope = useDraftScope(rollDraft(endpoint, preset));
+   const [chosenId, setCharacterId] = useDraftState(scope, "characterId", characters[0].id),
+-    [kind, setKind] = useDraftState(scope, "kind", "skill"),
+-    [key, setKey] = useDraftState(scope, "key", "right-34"),
++    [kind, setKind] = useDraftState<string>(scope, "kind", preset?.kind ?? "skill"),
++    [key, setKey] = useDraftState(scope, "key", preset?.key ?? "right-34"),
+     [difficulty, setDifficulty] = useDraftState(scope, "difficulty", "regular"),
+     [bonus, setBonus] = useDraftState(scope, "bonus", 0),
+     [purpose, setPurpose] = useDraftState(scope, "purpose", ""),
+@@ -212,11 +232,12 @@ export function RollForm({
+   // The drafted investigator may have left the scenario since.
+   const c = characters.find((c) => c.id === chosenId) ?? characters[0];
+   const characterId = c.id;
++  const skill = kind === "skill" ? c.skills.find((s) => s.id === key) : undefined;
+   const target =
+     kind === "attribute"
+       ? c.stats[key]
+       : kind === "skill"
+-        ? c.skills.find((s) => s.id === key)?.value
++        ? skill?.value
+         : kind === "sanity"
+           ? c.resources.san
+           : c.resources.luck;
+@@ -266,55 +287,73 @@ export function RollForm({
+       <form onSubmit={submit}>
+         <fieldset className="abyss-roll-form-fields" disabled={busy}>
+           <CocDraftNotice scope={scope} locked={busy} />
+-          <label>
+-            调查员
+-            <select value={characterId} onChange={(e) => setCharacterId(e.target.value)}>
+-              {characters.map((c) => (
+-                <option key={c.id} value={c.id}>
+-                  {c.profile.name}
+-                </option>
+-              ))}
+-            </select>
+-          </label>
+-          <label>
+-            检定类别
+-            <select
+-              value={kind}
+-              onChange={(e) => {
+-                setKind(e.target.value);
+-                setKey(e.target.value === "attribute" ? "STR" : "right-34");
+-              }}
+-            >
+-              <option value="skill">技能检定</option>
+-              <option value="attribute">属性检定</option>
+-              <option value="sanity">理智检定</option>
+-              <option value="luck">幸运检定</option>
+-            </select>
+-          </label>
+-          {kind === "skill" && (
+-            <label>
+-              使用技能
+-              <select value={key} onChange={(e) => setKey(e.target.value)}>
+-                {c.skills.map((s) => (
+-                  <option key={s.id} value={s.id}>
+-                    {s.name}
+-                    {s.specialty ? "（" + s.specialty + "）" : ""} · {s.value}
+-                  </option>
+-                ))}
+-              </select>
+-            </label>
+-          )}
+-          {kind === "attribute" && (
+-            <label>
+-              使用属性
+-              <select value={key} onChange={(e) => setKey(e.target.value)}>
+-                {catalog.statKeys.map((k) => (
+-                  <option key={k} value={k}>
+-                    {catalog.statNames[k]} · {c.stats[k]}
+-                  </option>
+-                ))}
+-              </select>
+-            </label>
++          {preset ? (
++            <p className="m3-check" data-kind={kind} data-key={key}>
++              {c.profile.name} ·{" "}
++              {kind === "skill"
++                ? skill
++                  ? skillName(skill, catalog)
++                  : "该技能已不可用"
++                : kind === "attribute"
++                  ? catalog.statNames[key]
++                  : kind === "sanity"
++                    ? "理智"
++                    : "幸运"}
++              <small>发往当前频道 · 不是私骰</small>
++            </p>
++          ) : (
++            <>
++              <label>
++                调查员
++                <select value={characterId} onChange={(e) => setCharacterId(e.target.value)}>
++                  {characters.map((c) => (
++                    <option key={c.id} value={c.id}>
++                      {c.profile.name}
++                    </option>
++                  ))}
++                </select>
++              </label>
++              <label>
++                检定类别
++                <select
++                  value={kind}
++                  onChange={(e) => {
++                    setKind(e.target.value);
++                    setKey(e.target.value === "attribute" ? "STR" : "right-34");
++                  }}
++                >
++                  <option value="skill">技能检定</option>
++                  <option value="attribute">属性检定</option>
++                  <option value="sanity">理智检定</option>
++                  <option value="luck">幸运检定</option>
++                </select>
++              </label>
++              {kind === "skill" && (
++                <label>
++                  使用技能
++                  <select value={key} onChange={(e) => setKey(e.target.value)}>
++                    {c.skills.map((s) => (
++                      <option key={s.id} value={s.id}>
++                        {s.name}
++                        {s.specialty ? "（" + s.specialty + "）" : ""} · {s.value}
++                      </option>
++                    ))}
++                  </select>
++                </label>
++              )}
++              {kind === "attribute" && (
++                <label>
++                  使用属性
++                  <select value={key} onChange={(e) => setKey(e.target.value)}>
++                    {catalog.statKeys.map((k) => (
++                      <option key={k} value={k}>
++                        {catalog.statNames[k]} · {c.stats[k]}
++                      </option>
++                    ))}
++                  </select>
++                </label>
++              )}
++            </>
+           )}
+           {!special && (
+             <div className="abyss-form-grid">
+@@ -354,7 +393,7 @@ export function RollForm({
+           </label>
+           {channels && <ChannelNote channels={channels} />}
+           <CocError error={error} />
+-          <button className="abyss-primary" disabled={busy}>
++          <button className="abyss-primary" disabled={busy || target === undefined}>
+             <Dices size={18} />
+             {busy ? "命运即将揭晓…" : "掷出百分骰"}
+           </button>
+@@ -374,12 +413,16 @@ export function RollDialog({
+   catalog: Catalog;
+   scenarioId: string;
+   endpoint?: string;
++  preset?: RollPreset;
+   channels?: Channels;
+   close: () => void;
+   rolled: (m: Message) => void;
+ }) {
+   const target = endpoint ?? "/coc7/scenarios/" + scenarioId + "/rolls";
+-  const [busy] = useDraftBusy(useDraftScope(rollDraft(target)));
++  const [busy] = useDraftBusy(useDraftScope(rollDraft(target, props.preset)));
++  const chosen = props.preset?.characterId;
++  const cards = chosen ? props.characters.filter((c) => c.id === chosen) : props.characters;
++  if (!cards.length) return null;
+   return (
+     <CocModal
+       title="向未知发起检定"
+@@ -387,7 +430,7 @@ export function RollDialog({
+         if (!busy) close();
+       }}
+     >
+-      <RollForm {...props} endpoint={target} />
++      <RollForm {...props} characters={cards} endpoint={target} />
+     </CocModal>
+   );
+ }
+diff --git a/apps/web/src/coc7/Room.tsx b/apps/web/src/coc7/Room.tsx
+index 57dd7a1..0e803b9 100644
+--- a/apps/web/src/coc7/Room.tsx
++++ b/apps/web/src/coc7/Room.tsx
+@@ -1,4 +1,8 @@
+ import { InvestigationTools } from "./InvestigationTools";
++import { FocusChat, RoomBar } from "../mobile/RoomBar";
++import { CocDossier, useDossier } from "../mobile/CocDossier";
++import "../mobile/field-tools.css";
++import { useMobileRoom } from "../mobile/roomMode";
+ import { ArchiveDownload } from "./ArchiveDownload";
+ import { Snapshot } from "./Snapshot";
+ import { usePlatform } from "../platform/PlatformProvider";
+@@ -30,6 +34,8 @@ import {
+   MessageCircle,
+   Send,
+   Square,
++  X,
++  Swords,
+ } from "lucide-react";
+ import { api, download, getToken, post } from "../api";
+ import { useAuth } from "../Auth";
+@@ -45,7 +51,7 @@ import { GrowthEditor } from "./GrowthEditor";
+ import { Recovery, conditionNames } from "./Recovery";
+ import { RoomBackpack } from "./RoomBackpack";
+ import { NpcPanel } from "./Npcs";
+-import { RollDialog, RollResult } from "./Rolls";
++import { RollDialog, RollResult, type RollPreset } from "./Rolls";
+ import { OpposedLink } from "./OpposedLink";
+ import { FormalOpposed } from "./FormalOpposed";
+ import { SanityPanel } from "./SanityPanel";
+@@ -71,6 +77,18 @@ import { createFeed, type RoomChat } from "../platform/tactical-map/chat";
+ import { mapLine } from "./mapLine";
+ 
+ export function CocRoom() {
++  const { id } = useParams();
++  const { sessionGen } = useAuth();
++  return <InvestigationRoom key={`${sessionGen}:${id}`} />;
++}
++
++function InvestigationRoom() {
++  const { mobile, toggle } = useMobileRoom();
++  const dock = useDossier();
++  const [tools, setTools] = useState<"encounters" | "story" | null>(null);
++  const [drawerTarget, setDrawerTarget] = useState<HTMLDivElement | null>(null);
++  const [mindCard, setMindCard] = useState<string | null>(null);
++  const [identityOpen, setIdentityOpen] = useState(false);
+   const { id } = useParams(),
+     { user, sessionGen } = useAuth();
+   const {
+@@ -110,7 +128,7 @@ export function CocRoom() {
+   const [content, setContent] = useState(""),
+     [error, setError] = useState(""),
+     [busy, setBusy] = useState(false),
+-    [rollOpen, setRollOpen] = useState(false),
++    [rollOpen, setRollOpen] = useState<boolean | RollPreset>(false),
+     [whispers, setWhispers] = useState(false),
+     [whisperCount, setWhisperCount] = useState(0),
+     [presentation, setPresentation] = useState<"narration" | "bubble">("narration"),
+@@ -173,6 +191,14 @@ export function CocRoom() {
+   useEffect(() => {
+     setLuckMessage(null);
+   }, [access, channels.generation]);
++  useEffect(() => {
++    setMindCard(null);
++    setTools(null);
++    setRollOpen(false);
++    setResource(null);
++    setGrowth(null);
++    setBackpackId(null);
++  }, [access]);
+   useEffect(() => {
+     setLink(null);
+   }, [linkScope]);
+@@ -210,7 +236,7 @@ export function CocRoom() {
+   }
+   async function submit(e: FormEvent) {
+     e.preventDefault();
+-    if (!content.trim()) return;
++    if (busy || !content.trim()) return;
+     setBusy(true);
+     setError("");
+     try {
+@@ -220,7 +246,7 @@ export function CocRoom() {
+         ...speakIn(),
+         ...(keeperScope && npcId ? { npcId } : {}),
+       });
+-      setContent("");
++      setContent((draft) => (draft === content ? "" : draft));
+       setTimeout(() => tail.current?.scrollIntoView({ block: "end" }), 50);
+     } catch (e) {
+       setError((e as Error).message);
+@@ -268,6 +294,12 @@ export function CocRoom() {
+     active = s.status === "active",
+     canInteract = active && (own || participant);
+   const me = user?.id ?? "";
++  const dossier = mobile && (own || participant);
++  const story = active
++    ? s.hasScenario
++    : !!(room.studioRecap?.clues.length || room.studioRecap?.outcomes.length);
++  const pane = dossier && tools;
++  const sanity = moduleById("coc7")?.capabilities.includes("coc7.sanity-v1");
+   const mapChat: RoomChat = {
+     channels,
+     role: { secrets: own || observer, ended: !active },
+@@ -292,6 +324,7 @@ export function CocRoom() {
+           scenario={s}
+           me={user.id}
+           chat={mapChat}
++          drawerTarget={dossier ? drawerTarget : null}
+         />
+       )}
+       <header className="abyss-field-header">
+@@ -307,9 +340,51 @@ export function CocRoom() {
+           <h1>{s.title}</h1>
+         </div>
+         <span className={"abyss-tag " + s.status}>{active ? "调查进行中" : "记录已封存"}</span>
++        {!mobile && <FocusChat open={toggle} />}
+       </header>
+-      <div className="abyss-field-layout">
+-        <section className="abyss-chat">
++      <div
++        className={
++          dossier && dock.wide && (dock.open || pane)
++            ? "abyss-field-layout m3-split"
++            : "abyss-field-layout"
++        }
++      >
++        <section
++          className={mobile ? "abyss-chat m2-room" : "abyss-chat"}
++          inert={!!pane && !dock.wide}
++        >
++          {mobile && (
++            <RoomBar
++              title={s.title}
++              detail={`CoC7 · ${!active ? "已封存" : own ? "守密人" : participant ? "调查员" : "旁观只读"}`}
++              close={() => {
++                setTools(null);
++                toggle();
++              }}
++            >
++              {dossier && (
++                <>
++                  <button
++                    type="button"
++                    aria-expanded={!!pane}
++                    onClick={() => setTools(pane ? null : "encounters")}
++                  >
++                    工具
++                  </button>
++                  <button
++                    type="button"
++                    aria-expanded={!pane && dock.open}
++                    onClick={() => {
++                      setTools(null);
++                      dock.setOpened(!!pane || !dock.open);
++                    }}
++                  >
++                    {!active ? "快照" : own ? "主持台" : "角色卡"}
++                  </button>
++                </>
++              )}
++            </RoomBar>
++          )}
+           <header>
+             <span>
+               <i />
+@@ -341,7 +416,7 @@ export function CocRoom() {
+             </div>
+           </header>
+           <ChannelTabs channels={channels} />
+-          <div className="abyss-messages" ref={scroller}>
++          <div className="abyss-messages" data-m2-feed="" ref={scroller}>
+             {hasMore && (
+               <button className="abyss-load-older" onClick={() => void loadOlder()}>
+                 读取更早的记录
+@@ -466,8 +541,23 @@ export function CocRoom() {
+           <CocError error={error} />
+           {canInteract ? (
+             <form className="abyss-composer" onSubmit={submit}>
++              {mobile && (
++                <div className="m2-targets">
++                  <ChannelTarget channels={channels} />
++                  {keeperScope && (
++                    <button
++                      type="button"
++                      aria-expanded={identityOpen}
++                      onClick={() => setIdentityOpen((v) => !v)}
++                    >
++                      {npcId ? (npcs.find((n) => n.id === npcId)?.name ?? "NPC") : "守密人"} ·{" "}
++                      {presentation === "bubble" ? "气泡" : "旁白"} ▾
++                    </button>
++                  )}
++                </div>
++              )}
+               <div className="abyss-composer-tools">
+-                <ChannelTarget channels={channels} />
++                {!mobile && <ChannelTarget channels={channels} />}
+                 <button
+                   type="button"
+                   disabled={busy || !room.characters.length}
+@@ -507,7 +597,7 @@ export function CocRoom() {
+                     </span>
+                   )}
+                 </button>
+-                {keeperScope && (
++                {keeperScope && (!mobile || identityOpen) && (
+                   <label className="abyss-presentation-picker">
+                     发言身份
+                     <select
+@@ -556,7 +646,12 @@ export function CocRoom() {
+                   value={content}
+                   onChange={(e) => setContent(e.target.value)}
+                   onKeyDown={(e) => {
+-                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
++                    if (
++                      e.key === "Enter" &&
++                      !e.shiftKey &&
++                      !e.nativeEvent.isComposing &&
++                      e.keyCode !== 229
++                    ) {
+                       e.preventDefault();
+                       if (content.trim() && !busy) void submit(e);
+                     }
+@@ -587,59 +682,122 @@ export function CocRoom() {
+             </div>
+           )}
+         </section>
+-        <aside className="abyss-field-sidebar">
+-          {!active && (own || participant) && <StudioRecap recap={room.studioRecap} />}
+-          {canInteract &&
+-            s.hasScenario &&
+-            moduleById("coc7")?.capabilities.includes("coc7.studio-suggestions-v1") && (
+-              <StudioSuggestions
+-                key={`suggestions:${access}`}
+-                tableId={s.id}
++        {dossier && (
++          <CocDossier
++            key={access}
++            dock={pane ? { ...dock, open: false } : dock}
++            occupied={
++              !!(
++                rollOpen ||
++                mindCard !== null ||
++                resource ||
++                growth ||
++                backpackId ||
++                rules ||
++                whispers ||
++                customDiceOpen ||
++                luckMessage
++              )
++            }
++            scenario={s}
++            cards={room.characters}
++            catalog={catalog}
++            keeper={own}
++            me={me}
++            check={setRollOpen}
++            update={setResource}
++            grow={setGrowth}
++            pack={setBackpackId}
++            mind={sanity ? setMindCard : undefined}
++            rules={() => setRules(true)}
++          />
++        )}
++        <aside
++          className={pane ? "abyss-field-sidebar m35-pane" : "abyss-field-sidebar"}
++          data-page={pane || undefined}
++        >
++          {dossier && (
++            <div className="m35-head">
++              <div className="m35-tabs">
++                <button
++                  type="button"
++                  aria-pressed={tools === "encounters"}
++                  onClick={() => setTools("encounters")}
++                >
++                  <Swords size={16} />
++                  战斗与追逐
++                </button>
++                {story && (
++                  <button
++                    type="button"
++                    aria-pressed={tools === "story"}
++                    onClick={() => setTools("story")}
++                  >
++                    <BookOpen size={16} />
++                    {!active ? "结团复盘" : own ? "手册与线索" : "见闻与线索"}
++                  </button>
++                )}
++                <button type="button" aria-label="关闭桌内工具" onClick={() => setTools(null)}>
++                  <X size={20} />
++                </button>
++              </div>
++              <div className="m35-drawers" ref={setDrawerTarget} />
++            </div>
++          )}
++          <div className="m35-story">
++            {!active && (own || participant) && <StudioRecap recap={room.studioRecap} />}
++            {canInteract &&
++              s.hasScenario &&
++              moduleById("coc7")?.capabilities.includes("coc7.studio-suggestions-v1") && (
++                <StudioSuggestions
++                  key={`suggestions:${access}`}
++                  tableId={s.id}
++                  keeper={own}
++                  session={sessionGen}
++                  changed={() => {
++                    whispersNow.current();
++                    void refresh();
++                  }}
++                />
++              )}
++            {canInteract && s.hasScenario && (
++              <StudioChapter
++                key={`chapter:${access}`}
++                scenario={s}
+                 keeper={own}
++                participant={participant}
+                 session={sessionGen}
++                available={studioLaunch(moduleById("coc7"), hasCapability) === "module"}
++                handbook={moduleById("coc7")?.capabilities.includes("coc7.studio-handbook-v1")}
++                chapterMaps={
++                  hasCapability("tables.chapter-maps-v1") &&
++                  moduleById("coc7")?.capabilities.includes("coc7.chapter-maps-v1")
++                }
+                 changed={() => {
+-                  whispersNow.current();
++                  setNpcRevision((revision) => revision + 1);
+                   void refresh();
+                 }}
++                renderResources={(actions) => {
++                  const reader = { tableId: s.id, session: sessionGen, keeper: own, active };
++                  return (
++                    <HandbookResources
++                      {...reader}
++                      actions={actions}
++                      board={
++                        features.board &&
++                        moduleById("coc7")?.tables.features?.board === true &&
++                        hasCapability("tables.board-v1") &&
++                        hasCapability("tables.board-put-once-v1")
++                      }
++                    >
++                      {actions && <HandbookActions {...actions} />}
++                      <HandbookClues {...reader} />
++                    </HandbookResources>
++                  );
++                }}
+               />
+             )}
+-          {canInteract && s.hasScenario && (
+-            <StudioChapter
+-              key={`chapter:${access}`}
+-              scenario={s}
+-              keeper={own}
+-              participant={participant}
+-              session={sessionGen}
+-              available={studioLaunch(moduleById("coc7"), hasCapability) === "module"}
+-              handbook={moduleById("coc7")?.capabilities.includes("coc7.studio-handbook-v1")}
+-              chapterMaps={
+-                hasCapability("tables.chapter-maps-v1") &&
+-                moduleById("coc7")?.capabilities.includes("coc7.chapter-maps-v1")
+-              }
+-              changed={() => {
+-                setNpcRevision((revision) => revision + 1);
+-                void refresh();
+-              }}
+-              renderResources={(actions) => {
+-                const reader = { tableId: s.id, session: sessionGen, keeper: own, active };
+-                return (
+-                  <HandbookResources
+-                    {...reader}
+-                    actions={actions}
+-                    board={
+-                      features.board &&
+-                      moduleById("coc7")?.tables.features?.board === true &&
+-                      hasCapability("tables.board-v1") &&
+-                      hasCapability("tables.board-put-once-v1")
+-                    }
+-                  >
+-                    {actions && <HandbookActions {...actions} />}
+-                    <HandbookClues {...reader} />
+-                  </HandbookResources>
+-                );
+-              }}
+-            />
+-          )}
++          </div>
+           {access &&
+             (own || participant) &&
+             moduleById("coc7")?.capabilities.includes("coc7.mythos-v1") && (
+@@ -653,22 +811,29 @@ export function CocRoom() {
+                 }}
+               />
+             )}
+-          {access &&
+-            (own || participant) &&
+-            moduleById("coc7")?.capabilities.includes("coc7.sanity-v1") && (
+-              <SanityPanel
+-                key={`sanity:${access}`}
+-                scenario={s}
+-                me={me}
+-                cards={room.characters}
+-                channels={channels}
+-                changed={() => {
+-                  pollNow.current();
+-                  whispersNow.current();
+-                  void refresh();
+-                }}
+-              />
+-            )}
++          {access && (own || participant) && sanity && (
++            <SanityPanel
++              key={`sanity:${access}`}
++              dialog={
++                mobile && active && mindCard !== null
++                  ? {
++                      id: mindCard,
++                      select: setMindCard,
++                      close: () => setMindCard(null),
++                    }
++                  : undefined
++              }
++              scenario={s}
++              me={me}
++              cards={room.characters}
++              channels={channels}
++              changed={() => {
++                pollNow.current();
++                whispersNow.current();
++                void refresh();
++              }}
++            />
++          )}
+           {access &&
+             (own || participant) &&
+             moduleById("coc7")?.capabilities.includes("coc7.experience-v1") && (
+@@ -701,52 +866,54 @@ export function CocRoom() {
+                 }}
+               />
+             )}
+-          {access &&
+-            (own || participant) &&
+-            moduleById("coc7")?.capabilities.includes("coc7.chase-v1") && (
+-              <ChasePanel
+-                key={`chase:${access}`}
+-                scenario={s}
+-                me={me}
+-                changed={() => {
+-                  setNpcRevision((n) => n + 1);
+-                  void refresh();
+-                }}
+-                deploy={() => setDeployRequest({ scope: access, request: crypto.randomUUID() })}
+-              />
+-            )}
+-          <CombatPanel
+-            deployRequest={deployRequest?.scope === access ? deployRequest.request : undefined}
+-            autoCombat={features.autoCombat}
+-            advanced={moduleById("coc7")?.capabilities.includes("coc7.advanced-combat-v1")}
+-            treatment={moduleById("coc7")?.capabilities.includes("coc7.combat-treatment-v1")}
+-            consoleEnabled={moduleById("coc7")?.capabilities.includes("coc7.combat-console-v1")}
+-            channels={channels}
+-            onLuckAvailable={setCombatLuckIds}
+-            scenarioId={id!}
+-            keeper={own}
+-            userId={user?.id ?? ""}
+-            active={active}
+-            changed={() => {
+-              pollNow.current();
+-              void refresh();
+-            }}
+-          />
+-          {keeperScope &&
+-            active &&
+-            moduleById("coc7")?.capabilities.includes("coc7.recovery-v1") && (
+-              <Recovery
+-                key={keeperScope}
+-                scenarioId={s.id}
+-                characters={room.characters}
+-                refresh={refresh}
+-                saved={(npc) => {
+-                  pollNow.current();
+-                  void refresh();
+-                  if (npc) setNpcRevision((revision) => revision + 1);
+-                }}
+-              />
+-            )}
++          <div className="m35-encounters">
++            {access &&
++              (own || participant) &&
++              moduleById("coc7")?.capabilities.includes("coc7.chase-v1") && (
++                <ChasePanel
++                  key={`chase:${access}`}
++                  scenario={s}
++                  me={me}
++                  changed={() => {
++                    setNpcRevision((n) => n + 1);
++                    void refresh();
++                  }}
++                  deploy={() => setDeployRequest({ scope: access, request: crypto.randomUUID() })}
++                />
++              )}
++            <CombatPanel
++              deployRequest={deployRequest?.scope === access ? deployRequest.request : undefined}
++              autoCombat={features.autoCombat}
++              advanced={moduleById("coc7")?.capabilities.includes("coc7.advanced-combat-v1")}
++              treatment={moduleById("coc7")?.capabilities.includes("coc7.combat-treatment-v1")}
++              consoleEnabled={moduleById("coc7")?.capabilities.includes("coc7.combat-console-v1")}
++              channels={channels}
++              onLuckAvailable={setCombatLuckIds}
++              scenarioId={id!}
++              keeper={own}
++              userId={user?.id ?? ""}
++              active={active}
++              changed={() => {
++                pollNow.current();
++                void refresh();
++              }}
++            />
++            {keeperScope &&
++              active &&
++              moduleById("coc7")?.capabilities.includes("coc7.recovery-v1") && (
++                <Recovery
++                  key={keeperScope}
++                  scenarioId={s.id}
++                  characters={room.characters}
++                  refresh={refresh}
++                  saved={(npc) => {
++                    pollNow.current();
++                    void refresh();
++                    if (npc) setNpcRevision((revision) => revision + 1);
++                  }}
++                />
++              )}
++          </div>
+           <div className="abyss-panel">
+             <small>FIELD COMPANIONS</small>
+             <h2>{active ? "同行者" : "结团名单"}</h2>
+@@ -882,8 +1049,9 @@ export function CocRoom() {
+           }}
+         />
+       )}
+-      {rollOpen && catalog && (
++      {canInteract && rollOpen && catalog && (
+         <RollDialog
++          preset={typeof rollOpen === "object" ? rollOpen : undefined}
+           characters={room.characters}
+           catalog={catalog}
+           scenarioId={id!}
+@@ -959,8 +1127,9 @@ export function CocRoom() {
+           </button>
+         </CocModal>
+       )}
+-      {active && resource && (
++      {own && active && resource && room.characters.some((c) => c.id === resource.id) && (
+         <ResourceEditor
++          compact={mobile}
+           card={resource}
+           scenarioId={id!}
+           close={() => setResource(null)}
+@@ -970,7 +1139,7 @@ export function CocRoom() {
+           }}
+         />
+       )}
+-      {active && growth && (
++      {own && active && growth && room.characters.some((c) => c.id === growth.id) && (
+         <GrowthEditor
+           card={growth}
+           scenarioId={id!}
+diff --git a/apps/web/src/coc7/SanityPanel.tsx b/apps/web/src/coc7/SanityPanel.tsx
+index 4231f10..2844419 100644
+--- a/apps/web/src/coc7/SanityPanel.tsx
++++ b/apps/web/src/coc7/SanityPanel.tsx
+@@ -3,7 +3,7 @@ import { api, isCurrentSession, sessionGeneration } from "../api";
+ import { viewQuery, type ChannelKey } from "../platform/scene-chat/channels";
+ import type { Channels } from "../platform/scene-chat/useChannels";
+ import { ChannelNote } from "../platform/scene-chat/ChannelPicker";
+-import { CocError } from "./shared";
++import { CocError, CocModal } from "./shared";
+ import type { MessagePage } from "./messages";
+ import { levelLabel, type Card, type Scenario } from "./types";
+ import {
+@@ -27,6 +27,7 @@ import "./sanity.css";
+ 
+ type Props = {
+   scenario: Scenario;
++  dialog?: { id: string; select: (id: string) => void; close: () => void };
+   me: string;
+   cards: Card[];
+   changed: () => void;
+@@ -729,24 +730,24 @@ function Checks({ panel, card, channels, keeperId, keeper }: Controls & { keeper
+   );
+ }
+ 
+-function Ledger({ scenario, me, channels, cards, changed }: Props) {
++function Ledger({ scenario, me, channels, cards, changed, dialog }: Props) {
+   const keeper = scenario.keeperId === me,
+     active = scenario.status === "active";
+   const [open, setOpen] = useState(false),
+     [id, select] = useState("");
+-  const panel = useSanity(scenario, keeper, open, changed);
++  const panel = useSanity(scenario, keeper, open || !!dialog, changed);
+   const { data, result, pending, loadError, busy } = panel;
+   const seats = visibleSeats(scenario, me, data?.cards ?? []);
+-  const current = seats.find((x) => x.card.characterId === id) ?? seats[0];
++  const current = seats.find((x) => x.card.characterId === (dialog?.id ?? id)) ?? seats[0];
+   const channelKey = `${channels.generation}:${channels.target}`;
+   const controls = current && { ...current, panel, channels, keeperId: scenario.keeperId };
+   const stale =
+     active &&
+     current &&
+     cards.some((c) => c.id === current.card.characterId && c.version > current.card.version);
+-  return (
++  const ledger = (
+     <section className="abyss-panel abyss-mind" aria-label="理智与疯狂">
+-      <details onToggle={(e) => setOpen(e.currentTarget.open)}>
++      <details open={!!dialog || open} onToggle={(e) => !dialog && setOpen(e.currentTarget.open)}>
+         <summary>理智与疯狂</summary>
+         <small>{active ? "工具可选，所有建议由 KP 裁定。" : "结团快照 · 只读"}</small>
+         <button type="button" disabled={busy} onClick={() => void panel.refresh()}>
+@@ -784,7 +785,7 @@ function Ledger({ scenario, me, channels, cards, changed }: Props) {
+                   aria-label="调查员"
+                   disabled={busy || !!pending}
+                   value={controls.card.characterId}
+-                  onChange={(e) => select(e.target.value)}
++                  onChange={(e) => (dialog?.select ?? select)(e.target.value)}
+                 >
+                   {seats.map(({ seat }) => (
+                     <option key={seat.characterId} value={seat.characterId}>
+@@ -829,6 +830,18 @@ function Ledger({ scenario, me, channels, cards, changed }: Props) {
+       </details>
+     </section>
+   );
++  return dialog ? (
++    <CocModal
++      title="理智与疯狂"
++      close={() => {
++        if (!busy) dialog.close();
++      }}
++    >
++      {ledger}
++    </CocModal>
++  ) : (
++    ledger
++  );
+ }
+ export function SanityPanel(props: Props) {
+   const { scenario, me } = props;
+diff --git a/apps/web/src/coc7/useMessages.ts b/apps/web/src/coc7/useMessages.ts
+index 0cb8158..583f466 100644
+--- a/apps/web/src/coc7/useMessages.ts
++++ b/apps/web/src/coc7/useMessages.ts
+@@ -10,7 +10,8 @@ function pageReader(base: string, query: Record<string, string>, signal: AbortSi
+     signal.throwIfAborted();
+     const params = new URLSearchParams(query);
+     if (before) params.set("before", before);
+-    const result = await api<MessagePage>(base + (params.size ? `?${params}` : ""), { signal });
++    const search = params.toString();
++    const result = await api<MessagePage>(base + (search ? `?${search}` : ""), { signal });
+     signal.throwIfAborted();
+     return result;
+   };
+diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
+index 859d194..4f68135 100644
+--- a/apps/web/src/main.tsx
++++ b/apps/web/src/main.tsx
+@@ -6,6 +6,57 @@ import { BrowserRouter } from "react-router-dom";
+ import { App } from "./App";
+ import "./platform/base.css";
+ 
++// Chromium 92 (including older Android browsers) lacks this ES2022 method.
++// API envelope parsing and lazy character-sheet views both rely on own keys.
++if (typeof Object.hasOwn !== "function") {
++  Object.defineProperty(Object, "hasOwn", {
++    configurable: true,
++    writable: true,
++    value: (object: object, key: PropertyKey) => Object.prototype.hasOwnProperty.call(object, key),
++  });
++}
++
++// Older Android engines support aborting fetch but not the synchronous guard.
++if (!AbortSignal.prototype.throwIfAborted) {
++  Object.defineProperty(AbortSignal.prototype, "throwIfAborted", {
++    configurable: true,
++    writable: true,
++    value: function (this: AbortSignal) {
++      if (this.aborted) throw this.reason ?? new DOMException("Aborted", "AbortError");
++    },
++  });
++}
++
++// The room timelines and TA dice animations read the last item with .at(-1).
++if (!Array.prototype.at) {
++  Object.defineProperty(Array.prototype, "at", {
++    configurable: true,
++    writable: true,
++    value: function (this: unknown[], index: number) {
++      const offset = Math.trunc(index) || 0;
++      const position = offset < 0 ? this.length + offset : offset;
++      return position < 0 || position >= this.length ? undefined : this[position];
++    },
++  });
++}
++
++// Keep operation IDs random on pre-95 secure Android browsers without randomUUID.
++if (window.isSecureContext && typeof crypto.randomUUID !== "function") {
++  Object.defineProperty(crypto, "randomUUID", {
++    configurable: true,
++    writable: true,
++    value: () => {
++      const bytes = crypto.getRandomValues(new Uint8Array(16));
++      bytes[6] = (bytes[6] & 15) | 64;
++      bytes[8] = (bytes[8] & 63) | 128;
++      return Array.from(
++        bytes,
++        (b, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + b.toString(16).padStart(2, "0"),
++      ).join("");
++    },
++  });
++}
++
+ ReactDOM.createRoot(document.getElementById("root")!).render(
+   <React.StrictMode>
+     <BrowserRouter>
+diff --git a/apps/web/src/mobile/CocDossier.tsx b/apps/web/src/mobile/CocDossier.tsx
+new file mode 100644
+index 0000000..4525542
+--- /dev/null
++++ b/apps/web/src/mobile/CocDossier.tsx
+@@ -0,0 +1,132 @@
++import { useEffect, useState } from "react";
++import { BookOpen, Brain, ChevronLeft, X } from "lucide-react";
++import { CocModal } from "../coc7/shared";
++import type { Card, Catalog, Scenario } from "../coc7/types";
++import type { RollPreset } from "../coc7/Rolls";
++import { InvestigatorRoster, InvestigatorSheet } from "./InvestigatorSheet";
++import "./dossier.css";
++
++export function useDossier() {
++  const [query] = useState(() => window.matchMedia("(min-width: 760px)"));
++  const [wide, setWide] = useState(query.matches);
++  const [opened, setOpened] = useState<boolean>();
++  useEffect(() => {
++    const sync = () => setWide(query.matches);
++    query.addEventListener("change", sync);
++    return () => query.removeEventListener("change", sync);
++  }, [query]);
++  return { wide, open: opened ?? wide, setOpened };
++}
++
++type Props = {
++  scenario: Scenario;
++  cards: Card[];
++  catalog: Catalog | null;
++  keeper: boolean;
++  me: string;
++  dock: ReturnType<typeof useDossier>;
++  occupied: boolean;
++  check: (preset: RollPreset) => void;
++  update: (card: Card) => void;
++  grow: (card: Card) => void;
++  pack: (id: string) => void;
++  mind?: (id: string) => void;
++  rules: () => void;
++};
++
++/** Never fetch a live card here. Even a frozen sheet comes only from the current room. */
++export function CocDossier({
++  scenario,
++  cards,
++  catalog,
++  keeper,
++  me,
++  dock,
++  occupied,
++  check,
++  update,
++  grow,
++  pack,
++  mind,
++  rules,
++}: Props) {
++  const [selected, select] = useState("");
++  if (!dock.open || (!dock.wide && occupied)) return null;
++  const active = scenario.status === "active";
++  const visible = active || scenario.snapshotStatus === "frozen" ? cards : [];
++  const card = visible.find((c) => (keeper ? c.id === selected : c.ownerId === me));
++  const title = !active ? "结团快照" : keeper ? "主持台" : "调查员卡";
++  const close = () => dock.setOpened(false);
++  function action(run: () => void) {
++    // Keep a wide rail, but do not open a second modal on rotation during an action.
++    dock.setOpened(undefined);
++    run();
++  }
++  const contents = (
++    <div className="m3-dossier" key={card?.id ?? "team"}>
++      <div className="m3-tools">
++        {keeper && card && (
++          <button type="button" onClick={() => select("")}>
++            <ChevronLeft size={16} />
++            队伍
++          </button>
++        )}
++        {active && mind && (
++          <button type="button" onClick={() => action(() => mind(card?.id ?? ""))}>
++            <Brain size={16} />
++            理智与疯狂
++          </button>
++        )}
++        {active && (
++          <button type="button" onClick={() => action(rules)}>
++            <BookOpen size={16} />
++            规则
++          </button>
++        )}
++      </div>
++      {!active && (
++        <p className="abyss-muted">
++          只读 · {card ? `封存版本 ${card.version}` : "仅显示结团时保存的资料"}
++        </p>
++      )}
++      {card ? (
++        <InvestigatorSheet
++          card={card}
++          catalog={catalog}
++          keeper={keeper}
++          roll={
++            active && catalog
++              ? (kind, key) => action(() => check({ characterId: card.id, kind, key }))
++              : undefined
++          }
++          resources={active && keeper ? () => action(() => update(card)) : undefined}
++          growth={
++            active && keeper && card.skills.length ? () => action(() => grow(card)) : undefined
++          }
++          backpack={active ? () => action(() => pack(card.id)) : undefined}
++        />
++      ) : keeper && visible.length ? (
++        <InvestigatorRoster cards={visible} select={select} />
++      ) : (
++        <p>{active ? "暂无可用的调查员卡。" : "本桌未保存可用的人物卡快照。"}</p>
++      )}
++    </div>
++  );
++  if (!dock.wide)
++    return (
++      <CocModal title={title} close={close}>
++        {contents}
++      </CocModal>
++    );
++  return (
++    <aside className="m3-rail" aria-label={title}>
++      <header>
++        {title}
++        <button type="button" aria-label="收起侧栏" onClick={close}>
++          <X size={20} />
++        </button>
++      </header>
++      {contents}
++    </aside>
++  );
++}
+diff --git a/apps/web/src/mobile/InvestigatorSheet.tsx b/apps/web/src/mobile/InvestigatorSheet.tsx
+new file mode 100644
+index 0000000..b241068
+--- /dev/null
++++ b/apps/web/src/mobile/InvestigatorSheet.tsx
+@@ -0,0 +1,514 @@
++import { useState } from "react";
++import {
++  Activity,
++  Backpack,
++  BookOpen,
++  Dices,
++  HeartPulse,
++  Search,
++  ShieldAlert,
++  Sparkles,
++  UserRound,
++} from "lucide-react";
++import { CardPortrait } from "../coc7/portrait";
++import { conditionNames } from "../coc7/Recovery";
++import { occupationLabel, skillName, statNote } from "../coc7/shared";
++import { cardOrigin, type Card, type Catalog } from "../coc7/types";
++import "./investigator.css";
++
++type RollKind = "skill" | "attribute" | "luck" | "sanity";
++type SheetTab = "overview" | "skills" | "background";
++
++const fallbackStatNames: Record<string, string> = {
++  STR: "力量",
++  CON: "体质",
++  SIZ: "体型",
++  DEX: "敏捷",
++  APP: "外貌",
++  INT: "智力",
++  POW: "意志",
++  EDU: "教育",
++};
++
++const fallbackBgLabels: Record<string, string> = {
++  description: "个人描述",
++  belief: "思想／信念",
++  person: "重要之人",
++  place: "意义非凡之地",
++  treasure: "宝贵之物",
++  traits: "特点",
++  scars: "伤口／疤痕",
++  phobias: "恐惧症／狂躁症",
++};
++
++function formatMoney(currency: string, value: number | string | null | undefined): string {
++  if (value === null || value === undefined || value === "") return "—";
++  if (typeof value === "number") {
++    return `${currency}${value.toLocaleString("zh-CN", { maximumFractionDigits: 2 })}`;
++  }
++  return value;
++}
++
++export function InvestigatorRoster({
++  cards,
++  select,
++}: {
++  cards: Card[];
++  select: (id: string) => void;
++}) {
++  return (
++    <div className="m3-roster" role="list" aria-label="调查员队伍列表">
++      {cards.length === 0 ? (
++        <p className="m3-roster-empty">暂无调查员</p>
++      ) : (
++        cards.map((card) => {
++          const cond = card.combatStatus?.condition ?? "normal";
++          const major = Boolean(card.combatStatus?.major);
++          const occ = occupationLabel(card);
++          return (
++            <button
++              key={card.id}
++              type="button"
++              className="m3-roster-item"
++              data-card-id={card.id}
++              onClick={() => select(card.id)}
++            >
++              <div className="m3-roster-head">
++                <strong className="m3-roster-name">{card.profile.name || "未命名调查员"}</strong>
++                <span className="m3-roster-player">玩家：{card.ownerName || "—"}</span>
++              </div>
++              <div className="m3-roster-meta">
++                {occ && <span>{occ}</span>}
++                <span className={`m3-badge ${cond === "normal" ? "ok" : "danger"}`}>
++                  {conditionNames[cond]}
++                </span>
++                {major && <span className="m3-badge danger">重伤</span>}
++              </div>
++              <div className="m3-roster-stats">
++                <span className="m3-roster-stat">
++                  HP{" "}
++                  <b>
++                    {card.resources.hp}/{card.derived.hpMax}
++                  </b>
++                </span>
++                <span className="m3-roster-stat">
++                  SAN <b>{card.resources.san}</b>
++                </span>
++                <span className="m3-roster-stat">
++                  MP <b>{card.resources.mp}</b>
++                </span>
++              </div>
++            </button>
++          );
++        })
++      )}
++    </div>
++  );
++}
++
++export function InvestigatorSheet({
++  card,
++  catalog,
++  keeper,
++  roll,
++  resources,
++  growth,
++  backpack,
++}: {
++  card: Card;
++  catalog: Catalog | null;
++  keeper: boolean;
++  roll?: (kind: RollKind, key: string) => void;
++  resources?: () => void;
++  growth?: () => void;
++  backpack?: () => void;
++}) {
++  const [tab, setTab] = useState<SheetTab>("overview");
++  const [skillQuery, setSkillQuery] = useState("");
++
++  // When all callbacks are omitted, the sheet is a frozen snapshot and must not fetch portraits.
++  const isSnapshot = !roll && !resources && !growth && !backpack;
++  const cond = card.combatStatus?.condition ?? "normal";
++  const major = Boolean(card.combatStatus?.major);
++  const occupation = occupationLabel(card, catalog);
++  const statKeys = catalog?.statKeys?.length ? catalog.statKeys : Object.keys(card.stats);
++  const query = skillQuery.trim().toLowerCase();
++
++  const filteredSkills = card.skills.filter(
++    (s) => !query || [s.name, s.specialty].some((text) => text?.toLowerCase().includes(query)),
++  );
++
++  const hasActions = Boolean(resources || growth || backpack);
++  const bgRows = card.profile.background?.rows ?? [];
++  const bgLabels = new Map(catalog?.backgroundRows?.map((r) => [r.key, r.label]) ?? []);
++  const items =
++    card.profile.backpack?.items.filter((v): v is NonNullable<typeof v> => Boolean(v)) ?? [];
++  const weapons = card.weapons.filter((w): w is NonNullable<typeof w> => Boolean(w));
++
++  return (
++    <div className="m3-sheet" data-snapshot={isSnapshot ? "true" : "false"}>
++      <header className="m3-dossier-card">
++        <div className="m3-portrait">
++          <CardPortrait card={card} hold={isSnapshot} />
++        </div>
++        <div className="m3-identity">
++          <div className="m3-identity-top">
++            <h2 className="m3-name">{card.profile.name || "未命名调查员"}</h2>
++            {keeper && <span className="m3-badge warn">守密人视图</span>}
++          </div>
++          <p className="m3-subline">
++            {occupation ? `${occupation} · ` : ""}
++            玩家：{card.ownerName || "—"}
++          </p>
++          <p className="m3-subline">
++            {card.profile.age} 岁{card.profile.gender ? ` · ${card.profile.gender}` : ""}
++            {card.profile.era ? ` · ${card.profile.era}` : ""}
++          </p>
++          <div className="m3-tags">
++            <span className="m3-badge">{cardOrigin(card)}</span>
++            {isSnapshot && <span className="m3-badge">封存快照</span>}
++          </div>
++        </div>
++      </header>
++
++      <div className="m3-tabs" role="tablist" aria-label="调查员档案分页">
++        <button
++          type="button"
++          role="tab"
++          aria-selected={tab === "overview"}
++          className="m3-tab"
++          onClick={() => setTab("overview")}
++        >
++          <Activity size={15} />
++          总览
++        </button>
++        <button
++          type="button"
++          role="tab"
++          aria-selected={tab === "skills"}
++          className="m3-tab"
++          onClick={() => setTab("skills")}
++        >
++          <Dices size={15} />
++          技能
++        </button>
++        <button
++          type="button"
++          role="tab"
++          aria-selected={tab === "background"}
++          className="m3-tab"
++          onClick={() => setTab("background")}
++        >
++          <BookOpen size={15} />
++          背景
++        </button>
++      </div>
++
++      {tab === "overview" && (
++        <div className="m3-section" role="tabpanel" aria-label="总览">
++          {hasActions && (
++            <div className="m3-actions">
++              {resources && (
++                <button type="button" className="m3-action-btn" onClick={resources}>
++                  <HeartPulse size={15} />
++                  更新状态
++                </button>
++              )}
++              {growth && (
++                <button type="button" className="m3-action-btn" onClick={growth}>
++                  <Sparkles size={15} />
++                  添加成长
++                </button>
++              )}
++              {backpack && (
++                <button type="button" className="m3-action-btn" onClick={backpack}>
++                  <Backpack size={15} />
++                  背包
++                </button>
++              )}
++            </div>
++          )}
++
++          <div className="m3-section-title">
++            <h3>资源与伤情</h3>
++            <small>RESOURCES</small>
++          </div>
++          <div className="m3-resources">
++            <div className="m3-res-card" data-resource="hp">
++              <span className="m3-res-label">HP 生命</span>
++              <span className="m3-res-val">
++                {card.resources.hp}
++                <small> / {card.derived.hpMax}</small>
++              </span>
++            </div>
++
++            {roll ? (
++              <button
++                type="button"
++                className="m3-res-card"
++                data-resource="san"
++                onClick={() => roll("sanity", "")}
++              >
++                <span className="m3-res-label">
++                  SAN 理智
++                  <Dices size={13} />
++                </span>
++                <span className="m3-res-val">
++                  {card.resources.san}
++                  <small> / {card.derived.sanMax}</small>
++                </span>
++              </button>
++            ) : (
++              <div className="m3-res-card" data-resource="san">
++                <span className="m3-res-label">SAN 理智</span>
++                <span className="m3-res-val">
++                  {card.resources.san}
++                  <small> / {card.derived.sanMax}</small>
++                </span>
++              </div>
++            )}
++
++            <div className="m3-res-card" data-resource="mp">
++              <span className="m3-res-label">MP 魔法</span>
++              <span className="m3-res-val">
++                {card.resources.mp}
++                <small> / {card.derived.mpMax}</small>
++              </span>
++            </div>
++
++            {roll ? (
++              <button
++                type="button"
++                className="m3-res-card"
++                data-resource="luck"
++                onClick={() => roll("luck", "")}
++              >
++                <span className="m3-res-label">
++                  幸运
++                  <Dices size={13} />
++                </span>
++                <span className="m3-res-val">
++                  {card.resources.luck}
++                  <small> / 初始 {card.initialLuck}</small>
++                </span>
++              </button>
++            ) : (
++              <div className="m3-res-card" data-resource="luck">
++                <span className="m3-res-label">幸运</span>
++                <span className="m3-res-val">
++                  {card.resources.luck}
++                  <small> / 初始 {card.initialLuck}</small>
++                </span>
++              </div>
++            )}
++          </div>
++
++          <div className="m3-injury-bar">
++            <span>
++              <ShieldAlert size={14} style={{ verticalAlign: "-2px", marginRight: 4 }} />
++              伤情状态
++            </span>
++            <div className="m3-tags">
++              <span className={`m3-badge ${cond === "normal" ? "ok" : "danger"}`}>
++                {conditionNames[cond]}
++              </span>
++              {major && <span className="m3-badge danger">重伤</span>}
++            </div>
++          </div>
++
++          <div className="m3-derived">
++            <div className="m3-derived-item">
++              <small>移动力</small>
++              <b>{card.derived.move}</b>
++            </div>
++            <div className="m3-derived-item">
++              <small>伤害加值</small>
++              <b>{card.derived.damageBonus}</b>
++            </div>
++            <div className="m3-derived-item">
++              <small>体格</small>
++              <b>{card.derived.build}</b>
++            </div>
++          </div>
++
++          <div className="m3-section-title">
++            <h3>核心属性</h3>
++            <small>ATTRIBUTES</small>
++          </div>
++          <div className="m3-stats">
++            {statKeys.map((k) => {
++              const val = card.stats[k] ?? 0;
++              const label = catalog?.statNames[k] ?? fallbackStatNames[k] ?? k;
++              const note = catalog ? statNote(catalog, k, val) : "";
++              const inner = (
++                <>
++                  <div className="m3-stat-head">
++                    <span>
++                      {label} <small>{k}</small>
++                    </span>
++                    <strong>{val}</strong>
++                  </div>
++                  <span className="m3-stat-tiers">
++                    困难 {Math.floor(val / 2)} / 极难 {Math.floor(val / 5)}
++                  </span>
++                  {note && <span className="m3-stat-note">{note}</span>}
++                </>
++              );
++              return roll ? (
++                <button
++                  key={k}
++                  type="button"
++                  className="m3-stat-cell"
++                  data-stat={k}
++                  onClick={() => roll("attribute", k)}
++                >
++                  {inner}
++                </button>
++              ) : (
++                <div key={k} className="m3-stat-cell" data-stat={k}>
++                  {inner}
++                </div>
++              );
++            })}
++          </div>
++        </div>
++      )}
++
++      {tab === "skills" && (
++        <div className="m3-section" role="tabpanel" aria-label="技能">
++          <label className="m3-search">
++            <Search size={16} />
++            <input
++              type="search"
++              placeholder="搜索技能或专长"
++              aria-label="搜索技能或专长"
++              value={skillQuery}
++              onChange={(e) => setSkillQuery(e.target.value)}
++            />
++          </label>
++          <small>成功率 · 下方为困难 / 极难{roll && "，点选技能发起检定"}</small>
++          {filteredSkills.length === 0 ? (
++            <p className="m3-empty">没有匹配的技能</p>
++          ) : (
++            <div className="m3-skill-list">
++              {filteredSkills.map((s) => {
++                const baseName = catalog ? skillName({ ...s, specialty: "" }, catalog) : s.name;
++                const isOccupation = card.profile.occupationSkills.includes(s.id);
++                const growthTotal = s.growth;
++                const inner = (
++                  <>
++                    <div className="m3-skill-main">
++                      <span className="m3-skill-title">
++                        {baseName}
++                        {s.specialty && <span className="m3-skill-spec">（{s.specialty}）</span>}
++                        {isOccupation && <span className="m3-badge">本职</span>}
++                        {growthTotal > 0 && <span className="m3-badge ok">+{growthTotal}</span>}
++                      </span>
++                    </div>
++                    <div className="m3-skill-values">
++                      <b>{s.value}%</b>
++                      <small>
++                        {Math.floor(s.value / 2)} / {Math.floor(s.value / 5)}
++                      </small>
++                    </div>
++                  </>
++                );
++                return roll ? (
++                  <button
++                    key={s.id}
++                    type="button"
++                    className="m3-skill-row"
++                    data-skill-id={s.id}
++                    onClick={() => roll("skill", s.id)}
++                  >
++                    {inner}
++                  </button>
++                ) : (
++                  <div key={s.id} className="m3-skill-row" data-skill-id={s.id}>
++                    {inner}
++                  </div>
++                );
++              })}
++            </div>
++          )}
++        </div>
++      )}
++
++      {tab === "background" && (
++        <div className="m3-section" role="tabpanel" aria-label="背景">
++          <div className="m3-section-title">
++            <h3>背景与档案</h3>
++            <small>DOSSIER</small>
++          </div>
++          <div className="m3-bg-list">
++            {(card.profile.residence || card.profile.birthplace) && (
++              <div className="m3-bg-row">
++                <header>
++                  <span>
++                    <UserRound size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />
++                    履历地点
++                  </span>
++                </header>
++                <p>
++                  {card.profile.residence ? `居住地：${card.profile.residence}` : ""}
++                  {card.profile.residence && card.profile.birthplace ? " · " : ""}
++                  {card.profile.birthplace ? `出生地：${card.profile.birthplace}` : ""}
++                </p>
++              </div>
++            )}
++
++            {bgRows
++              .filter((r) => r.value.trim())
++              .map((r) => (
++                <div key={r.key} className="m3-bg-row">
++                  <header>
++                    <span>{bgLabels.get(r.key) ?? fallbackBgLabels[r.key] ?? r.key}</span>
++                    {r.marked && <span className="m3-badge warn">关键</span>}
++                  </header>
++                  <p>{r.value}</p>
++                </div>
++              ))}
++
++            {(card.profile.background?.story || card.profile.backstory) && (
++              <div className="m3-bg-row">
++                <header>
++                  <span>背景故事</span>
++                </header>
++                <p>{card.profile.background?.story || card.profile.backstory}</p>
++              </div>
++            )}
++
++            <div className="m3-bg-row">
++              <header>
++                <span>资产与信用</span>
++                <span className="m3-badge">信用评级 {card.assets.credit}</span>
++              </header>
++              <p>
++                {card.assets.label || "—"} · 现金{" "}
++                {formatMoney(card.assets.currency, card.assets.cash)}
++                {" · "}资产 {formatMoney(card.assets.currency, card.assets.assets)}
++                {" · "}消费水平 {formatMoney(card.assets.currency, card.assets.spending)}
++              </p>
++            </div>
++
++            {(weapons.length > 0 || items.length > 0 || card.profile.possessions) && (
++              <div className="m3-bg-row">
++                <header>
++                  <span>随身装备与物品</span>
++                </header>
++                <p>
++                  {weapons.length > 0 &&
++                    `武器：${weapons.map((w) => `${w.name}(${w.damageFormula || w.damage})`).join("、")}`}
++                  {weapons.length > 0 && items.length > 0 ? "\n" : ""}
++                  {items.length > 0 &&
++                    `物品：${items.map((i) => `${i.name}×${i.quantity}`).join("、")}`}
++                  {card.profile.possessions ? `\n随身物品备注：${card.profile.possessions}` : ""}
++                </p>
++              </div>
++            )}
++          </div>
++        </div>
++      )}
++    </div>
++  );
++}
+diff --git a/apps/web/src/mobile/MobilePage.tsx b/apps/web/src/mobile/MobilePage.tsx
+new file mode 100644
+index 0000000..6ff3924
+--- /dev/null
++++ b/apps/web/src/mobile/MobilePage.tsx
+@@ -0,0 +1,329 @@
++import { lazy, useEffect, useState } from "react";
++import { Link, Navigate, NavLink } from "react-router-dom";
++import {
++  ArrowRight,
++  BookOpen,
++  Boxes,
++  ChevronRight,
++  CircleUserRound,
++  Home,
++  LogOut,
++  Maximize,
++  Minimize,
++  Monitor,
++  Moon,
++  RefreshCw,
++  Search,
++  Sun,
++  UserRound,
++} from "lucide-react";
++import { useAuth } from "../Auth";
++import logo from "../assets/run/logo.webp";
++import { resolveModuleEntry } from "../module-ui/registry";
++import { useResumeTarget } from "../platform/ContinueRoom";
++import { usePlatform } from "../platform/PlatformProvider";
++import { usePlatformTheme } from "../platform/theme";
++import type { RulesModule } from "../platform/types";
++import bell from "./art/bell.svg";
++import agency from "./art/agency.svg";
++import spire from "./art/spire.svg";
++import { preferMobileRoom } from "./roomMode";
++import "./mobile.css";
++
++const AuthPage = lazy(() => import("../AuthPage").then((m) => ({ default: m.AuthPage })));
++type Page = "" | "gm" | "register" | "modules" | "me";
++
++function cover(id?: string | null) {
++  return id === "ta" ? agency : id === "coc7" ? bell : spire;
++}
++
++function MobileHeader() {
++  const { isDark, toggleTheme } = usePlatformTheme();
++  const [full, setFull] = useState(!!document.fullscreenElement);
++  const [hint, setHint] = useState(false);
++  useEffect(() => {
++    const update = () => setFull(!!document.fullscreenElement);
++    document.addEventListener("fullscreenchange", update);
++    return () => document.removeEventListener("fullscreenchange", update);
++  }, []);
++  async function toggleFull() {
++    setHint(false);
++    try {
++      if (document.fullscreenElement) await document.exitFullscreen();
++      else await document.documentElement.requestFullscreen();
++    } catch {
++      setHint(true);
++    }
++  }
++  return (
++    <>
++      <header className="mob-header">
++        <Link to="/mobile" className="mob-brand">
++          <img src={logo} alt="" width={40} height={35} />
++          AgencyOS
++        </Link>
++        <button
++          type="button"
++          aria-label={isDark ? "切换日间模式" : "切换夜间模式"}
++          onClick={toggleTheme}
++        >
++          {isDark ? <Sun /> : <Moon />}
++        </button>
++        {document.fullscreenEnabled && (
++          <button type="button" aria-label={full ? "退出全屏" : "进入全屏"} onClick={toggleFull}>
++            {full ? <Minimize /> : <Maximize />}
++          </button>
++        )}
++      </header>
++      {hint && <p role="status">浏览器未能进入全屏，仍可正常使用。</p>}
++    </>
++  );
++}
++
++function Hero({
++  title,
++  label,
++  moduleId,
++  to,
++  action,
++}: {
++  title: string;
++  label: string;
++  moduleId?: string | null;
++  to: string;
++  action: string;
++}) {
++  return (
++    <section
++      className="mob-hero"
++      style={{
++        backgroundImage: `linear-gradient(0deg,#041011fa,transparent 99%),url(${cover(moduleId)})`,
++      }}
++    >
++      <span>{label}</span>
++      <h1>{title}</h1>
++      <Link to={to} aria-label={`${action}：${title}`}>
++        {action} <ArrowRight size={18} />
++      </Link>
++    </section>
++  );
++}
++
++function Welcome({
++  userId,
++  sessionGen,
++  refreshVersion,
++  first,
++}: {
++  userId: string;
++  sessionGen: number;
++  refreshVersion: number;
++  first?: RulesModule;
++}) {
++  const { moduleById } = usePlatform();
++  const target = useResumeTarget({ userId, sessionGen, refreshVersion });
++  const mod = moduleById(target?.moduleId);
++  if (target && mod?.state === "running")
++    return (
++      <Hero
++        title={target.title}
++        label={mod.name || target.moduleId}
++        moduleId={mod.id}
++        to={target.to}
++        action="继续跑团"
++      />
++    );
++  if (!first) return null;
++  return (
++    <Hero
++      title="下一站，团桌见。"
++      label="规则大厅"
++      moduleId={first.id}
++      to="/mobile/modules"
++      action="选择规则"
++    />
++  );
++}
++
++function Directory({ all }: { all: boolean }) {
++  const { user, sessionGen, meLoaded, refreshMe } = useAuth();
++  const { modules, moduleList, error, loading, refreshModules } = usePlatform();
++  const [revision, setRevision] = useState(0);
++  const [query, setQuery] = useState("");
++  if (!user) return null;
++  const cards = modules.map((mod) => ({ mod, entry: resolveModuleEntry(mod, user.role) }));
++  const available = cards.filter((c) => c.entry?.to);
++  const visible = all
++    ? cards.filter(({ mod }) =>
++        `${mod.name ?? ""} ${mod.id ?? ""}`.toLowerCase().includes(query.trim().toLowerCase()),
++      )
++    : available.slice(0, 3);
++  const first = available.find((c) => c.mod.id === "coc7") ?? available[0];
++  return (
++    <main className="mob-directory">
++      {!all && meLoaded && !error && (
++        <Welcome
++          userId={user.id}
++          sessionGen={sessionGen}
++          refreshVersion={revision}
++          first={first?.mod}
++        />
++      )}
++      <div className="mob-heading">
++        <h2>{all ? "规则模块" : `你好，${user.displayName}`}</h2>
++        <button
++          type="button"
++          aria-label="刷新列表"
++          disabled={loading}
++          onClick={() => {
++            setRevision((n) => n + 1);
++            void refreshMe();
++            void refreshModules();
++          }}
++        >
++          <RefreshCw size={18} />
++        </button>
++      </div>
++      {!all && (
++        <div className="mob-summary">
++          {available.length} 个可用模块
++          <Link to="/mobile/modules">
++            查看全部 <ChevronRight size={15} />
++          </Link>
++        </div>
++      )}
++      {all && (
++        <label className="mob-search">
++          <Search size={18} />
++          <input
++            aria-label="搜索规则模块"
++            type="search"
++            placeholder="搜索模块名或编号"
++            value={query}
++            onChange={(e) => setQuery(e.target.value)}
++          />
++        </label>
++      )}
++      {!meLoaded && <p role="status">正在同步账号权限…</p>}
++      {error && <p role="alert">{error} 请点刷新重试。</p>}
++      {loading && !moduleList && <p role="status">正在读取模块…</p>}
++      {moduleList && !visible.length && (
++        <p role="status">
++          {all && query.trim()
++            ? "没有匹配的模块"
++            : modules.length
++              ? "暂时没有可进入的模块"
++              : "此服务器未安装规则模块"}
++        </p>
++      )}
++      {visible.map(({ mod, entry }, index) => {
++        const title = mod.name || mod.id || `未加载模块 ${index + 1}`;
++        const body = (
++          <>
++            <img alt="" src={cover(mod.id)} />
++            <div>
++              <strong>{title}</strong>
++              <small>{entry?.badge ?? (mod.state === "refused" ? "未启用" : "加载失败")}</small>
++            </div>
++          </>
++        );
++        const key = mod.id ?? `unknown:${index}`;
++        return entry?.to ? (
++          <Link className="mob-row" key={key} to={entry.to}>
++            {body}
++            <ChevronRight size={18} />
++          </Link>
++        ) : (
++          <div key={key} className="mob-row" aria-disabled="true">
++            {body}
++          </div>
++        );
++      })}
++      {!all && (
++        <Link className="mob-link" to="/workspace/store">
++          <BookOpen size={19} />
++          剧本商店
++          <ChevronRight size={18} />
++        </Link>
++      )}
++    </main>
++  );
++}
++
++function Account() {
++  const { user, logout } = useAuth();
++  if (!user) return null;
++  return (
++    <main className="mob-directory">
++      <h1>{user.displayName}</h1>
++      <p>
++        {user.role === "gm" ? "平台 GM" : "用户"} · {location.host}
++      </p>
++      <Link className="mob-link" to="/workspace/profile">
++        <CircleUserRound />
++        个人资料
++        <ChevronRight />
++      </Link>
++      <Link className="mob-link" to="/workspace" onClick={() => preferMobileRoom(false)}>
++        <Monitor />
++        切换到完整版
++        <ChevronRight />
++      </Link>
++      <button className="mob-link" type="button" onClick={logout}>
++        <LogOut />
++        退出登录
++      </button>
++    </main>
++  );
++}
++
++export default function MobilePage({ page }: { page: Page }) {
++  const { user, loading, sessionGen } = useAuth();
++  useEffect(() => {
++    preferMobileRoom(true);
++  }, [page]);
++  const { theme } = usePlatformTheme();
++  const authMode = page === "register" || page === "gm" ? page : "player";
++  if (!loading && (user ? authMode !== "player" : page === "me" || page === "modules"))
++    return <Navigate to="/mobile" replace />;
++  return (
++    <div className="mob-app" data-mode={theme}>
++      <div className="mob-shell">
++        <MobileHeader />
++        {loading ? (
++          <p role="status">正在恢复登录…</p>
++        ) : !user ? (
++          <>
++            <AuthPage key={authMode} mobile mode={authMode} />
++            <Link className="mob-desktop" to="/" onClick={() => preferMobileRoom(false)}>
++              <Monitor size={16} />
++              返回完整版
++            </Link>
++          </>
++        ) : (
++          <>
++            {page === "me" ? (
++              <Account />
++            ) : (
++              <Directory key={`${sessionGen}:${user.id}:${page}`} all={page === "modules"} />
++            )}
++            <nav className="mob-nav" aria-label="手机导航">
++              <NavLink end to="/mobile">
++                <Home />
++                首页
++              </NavLink>
++              <NavLink to="/mobile/modules">
++                <Boxes />
++                模块
++              </NavLink>
++              <NavLink to="/mobile/me">
++                <UserRound />
++                我的
++              </NavLink>
++            </nav>
++          </>
++        )}
++      </div>
++    </div>
++  );
++}
+diff --git a/apps/web/src/mobile/RoomBar.tsx b/apps/web/src/mobile/RoomBar.tsx
+new file mode 100644
+index 0000000..e661e8a
+--- /dev/null
++++ b/apps/web/src/mobile/RoomBar.tsx
+@@ -0,0 +1,75 @@
++import { useLayoutEffect, useRef, type ReactNode } from "react";
++import { Link } from "react-router-dom";
++import { ArrowDownToLine, ChevronLeft, Monitor, Smartphone } from "lucide-react";
++import "./room.css";
++
++export function FocusChat({ open }: { open: () => void }) {
++  return (
++    <button type="button" className="m2-open" onClick={open}>
++      <Smartphone size={16} />
++      手机聊天
++    </button>
++  );
++}
++
++/** Mount inside the existing chat, never in a second room or socket tree. */
++export function RoomBar({
++  title,
++  detail,
++  close,
++  children,
++}: {
++  title: string;
++  detail: string;
++  close: () => void;
++  children?: ReactNode;
++}) {
++  const bar = useRef<HTMLDivElement>(null);
++  useLayoutEffect(() => {
++    const host = bar.current!.parentElement!;
++    const viewportRoot = host.closest<HTMLElement>(".abyss-field") ?? host;
++    const viewport = window.visualViewport;
++    const sync = () => {
++      if (!viewport || viewport.scale !== 1) return;
++      const feed = host.querySelector<HTMLElement>("[data-m2-feed]");
++      const bottom = feed && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 32;
++      viewportRoot.style.setProperty("--m2-height", `${viewport.height}px`);
++      viewportRoot.style.setProperty("--m2-top", `${viewport.offsetTop}px`);
++      if (bottom) feed.scrollTop = feed.scrollHeight;
++    };
++    document.body.classList.add("m2-active");
++    sync();
++    viewport?.addEventListener("resize", sync);
++    viewport?.addEventListener("scroll", sync);
++    return () => {
++      viewport?.removeEventListener("resize", sync);
++      viewport?.removeEventListener("scroll", sync);
++      document.body.classList.remove("m2-active");
++      viewportRoot.style.removeProperty("--m2-height");
++      viewportRoot.style.removeProperty("--m2-top");
++    };
++  }, []);
++  function latest() {
++    const feed = bar.current?.parentElement?.querySelector<HTMLElement>("[data-m2-feed]");
++    if (feed) feed.scrollTop = feed.scrollHeight;
++    else bar.current?.parentElement?.querySelector(".m2-rolls")?.scrollTo(0, 0);
++  }
++  return (
++    <div className="m2-bar" ref={bar}>
++      <Link to="/mobile" aria-label="返回手机首页">
++        <ChevronLeft size={23} />
++      </Link>
++      <div className="m2-title">
++        <strong>{title}</strong>
++        <small>{detail}</small>
++      </div>
++      {children}
++      <button type="button" aria-label="跳到最新消息" onClick={latest}>
++        <ArrowDownToLine size={19} />
++      </button>
++      <button type="button" aria-label="切换到完整团桌" onClick={close}>
++        <Monitor size={19} />
++      </button>
++    </div>
++  );
++}
+diff --git a/apps/web/src/mobile/art/agency.svg b/apps/web/src/mobile/art/agency.svg
+new file mode 100644
+index 0000000..62f6387
+--- /dev/null
++++ b/apps/web/src/mobile/art/agency.svg
+@@ -0,0 +1,135 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440">
++  <defs>
++    <linearGradient id="agency-bg-dark" x1="0" y1="0.5" x2="0.72" y2="0.45">
++      <stop offset="0%" stop-color="#0a0a0c"/>
++      <stop offset="55%" stop-color="#111114"/>
++      <stop offset="100%" stop-color="#1b1a1d"/>
++    </linearGradient>
++
++    <linearGradient id="agency-bottom-fade" x1="0.5" y1="1" x2="0.5" y2="0.62">
++      <stop offset="0%" stop-color="#08080a" stop-opacity="0.96"/>
++      <stop offset="60%" stop-color="#0a0a0c" stop-opacity="0.55"/>
++      <stop offset="100%" stop-color="#0a0a0c" stop-opacity="0"/>
++    </linearGradient>
++
++    <pattern id="agency-stripe" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
++      <rect width="4" height="8" fill="#0c0c0e"/>
++      <rect x="4" width="4" height="8" fill="#d93829"/>
++    </pattern>
++  </defs>
++
++  <!-- Base ink black -->
++  <rect width="800" height="440" fill="url(#agency-bg-dark)"/>
++
++  <!-- Constructivist diagonal cream-white & vermilion background planes on the right -->
++  <polygon points="390,0 800,0 800,365 510,365" fill="#f3ede0"/>
++  <polygon points="315,0 415,0 535,440 420,440" fill="#d93829"/>
++  <polygon points="405,0 432,0 552,440 525,440" fill="#0c0c0e"/>
++
++  <!-- Geometric vermilion sun/disc behind focal point -->
++  <circle cx="602" cy="146" r="88" fill="#d93829"/>
++  <circle cx="602" cy="146" r="64" fill="none" stroke="#f3ede0" stroke-width="2.5"/>
++
++  <!-- Subtle drafting grid hairlines on cream plane -->
++  <g stroke="#0c0c0e" stroke-width="0.6" stroke-opacity="0.16">
++    <line x1="460" y1="0" x2="460" y2="365"/>
++    <line x1="560" y1="0" x2="560" y2="365"/>
++    <line x1="660" y1="0" x2="660" y2="365"/>
++    <line x1="740" y1="0" x2="740" y2="365"/>
++    <line x1="390" y1="90" x2="800" y2="90"/>
++    <line x1="430" y1="180" x2="800" y2="180"/>
++    <line x1="465" y1="270" x2="800" y2="270"/>
++  </g>
++
++  <!-- Constructivist striped accent wedge on far right -->
++  <polygon points="710,0 800,0 800,155 752,155" fill="url(#agency-stripe)"/>
++
++  <!-- Perspective Office Building at x=560 (2-point dramatic modernist angle) -->
++  <!-- Building cast shadow on cream plane -->
++  <polygon points="622,165 696,210 696,395 622,395" fill="#d9cfc0"/>
++
++  <!-- Left lit cream-white facade (perspective rising) -->
++  <polygon points="486,188 574,132 574,398 486,374" fill="#f3ede0" stroke="#0c0c0e" stroke-width="2.5"/>
++
++  <!-- Right deep black shadow facade -->
++  <polygon points="574,132 648,176 648,376 574,398" fill="#101013" stroke="#0c0c0e" stroke-width="2.5"/>
++
++  <!-- Vermilion architectural cantilever / vertical fin -->
++  <polygon points="562,116 574,108 574,398 562,395" fill="#d93829" stroke="#0c0c0e" stroke-width="1.5"/>
++
++  <!-- Secondary lower modernist wing on right -->
++  <polygon points="648,248 708,274 708,382 648,376" fill="#e5dec9" stroke="#0c0c0e" stroke-width="2"/>
++  <polygon points="708,274 748,256 748,372 708,382" fill="#18181c" stroke="#0c0c0e" stroke-width="2"/>
++
++  <!-- Perspective windows on Left Cream Facade (aligned to vanishing perspective) -->
++  <g fill="#0c0c0e">
++    <!-- Row 1 (top) -->
++    <polygon points="498,196 516,184 516,204 498,214"/>
++    <polygon points="524,179 542,167 542,188 524,199"/>
++    <polygon points="548,163 558,156 558,178 548,184" fill="#d93829"/>
++    <!-- Row 2 -->
++    <polygon points="498,228 516,218 516,238 498,247"/>
++    <polygon points="524,213 542,203 542,223 524,233" fill="#d93829"/>
++    <polygon points="548,200 558,194 558,215 548,221"/>
++    <!-- Row 3 -->
++    <polygon points="498,260 516,252 516,272 498,279"/>
++    <polygon points="524,248 542,240 542,260 524,268"/>
++    <polygon points="548,237 558,232 558,253 548,258"/>
++    <!-- Row 4 -->
++    <polygon points="498,292 516,286 516,306 498,311"/>
++    <polygon points="524,283 542,277 542,297 524,303"/>
++    <polygon points="548,275 558,272 558,292 548,295" fill="#d93829"/>
++    <!-- Row 5 -->
++    <polygon points="498,325 516,321 516,341 498,344"/>
++    <polygon points="524,319 542,315 542,335 524,339"/>
++    <polygon points="548,314 558,312 558,332 548,334"/>
++  </g>
++
++  <!-- Perspective windows on Right Black Facade (cream & vermilion lit panes) -->
++  <g>
++    <!-- Row 1 -->
++    <polygon points="586,154 606,166 606,184 586,174" fill="#f3ede0"/>
++    <polygon points="614,171 634,183 634,200 614,190" fill="#d93829"/>
++    <!-- Row 2 -->
++    <polygon points="586,190 606,200 606,218 586,209" fill="#d93829"/>
++    <polygon points="614,205 634,215 634,232 614,223" fill="#f3ede0"/>
++    <!-- Row 3 -->
++    <polygon points="586,225 606,233 606,251 586,244" fill="#f3ede0"/>
++    <polygon points="614,237 634,245 634,262 614,255" fill="#f3ede0"/>
++    <!-- Row 4 -->
++    <polygon points="586,260 606,267 606,285 586,279" fill="#f3ede0"/>
++    <polygon points="614,270 634,277 634,294 614,288" fill="#d93829"/>
++    <!-- Row 5 -->
++    <polygon points="586,296 606,301 606,319 586,315" fill="#2a2a30"/>
++    <polygon points="614,303 634,308 634,325 614,321" fill="#f3ede0"/>
++  </g>
++
++  <!-- Secondary wing windows -->
++  <g fill="#0c0c0e">
++    <polygon points="658,270 674,277 674,294 658,288"/>
++    <polygon points="682,280 698,287 698,304 682,298" fill="#d93829"/>
++    <polygon points="658,304 674,310 674,327 658,322"/>
++    <polygon points="682,313 698,319 698,336 682,331"/>
++  </g>
++
++  <!-- Surreal floating triangles above & intersecting the tower (focal cluster around x=560) -->
++  <!-- Large inverted black floating triangle -->
++  <polygon points="482,78 576,46 534,148" fill="#0c0c0e"/>
++  <!-- Floating cream-white sharp triangle -->
++  <polygon points="546,26 626,110 524,104" fill="#f3ede0" stroke="#0c0c0e" stroke-width="2.5"/>
++  <!-- Floating vermilion triangle -->
++  <polygon points="576,58 666,64 608,144" fill="#d93829" stroke="#0c0c0e" stroke-width="2"/>
++  <!-- Small crisp floating black & cream shards -->
++  <polygon points="452,138 492,118 476,162" fill="#d93829"/>
++  <polygon points="642,126 684,108 668,154" fill="#0c0c0e"/>
++  <polygon points="558,72 592,84 568,108" fill="#0c0c0e"/>
++
++  <!-- Constructivist dynamic diagonal beam & vector accents -->
++  <line x1="365" y1="312" x2="735" y2="52" stroke="#f3ede0" stroke-width="2"/>
++  <line x1="340" y1="348" x2="540" y2="208" stroke="#d93829" stroke-width="4"/>
++
++  <!-- Dark grounding wedge on left and bottom for white text legibility -->
++  <polygon points="0,0 385,0 445,440 0,440" fill="#0a0a0c" fill-opacity="0.72"/>
++  <polygon points="0,336 800,378 800,440 0,440" fill="#09090b"/>
++  <rect width="800" height="440" fill="url(#agency-bottom-fade)"/>
++</svg>
+diff --git a/apps/web/src/mobile/art/bell.svg b/apps/web/src/mobile/art/bell.svg
+new file mode 100644
+index 0000000..a0433ab
+--- /dev/null
++++ b/apps/web/src/mobile/art/bell.svg
+@@ -0,0 +1,192 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440">
++  <defs>
++    <linearGradient id="bell-sky" x1="0" y1="0" x2="1" y2="0.85">
++      <stop offset="0%" stop-color="#050b0f"/>
++      <stop offset="45%" stop-color="#0b1920"/>
++      <stop offset="75%" stop-color="#142b35"/>
++      <stop offset="100%" stop-color="#0b181f"/>
++    </linearGradient>
++
++    <radialGradient id="bell-moon-grad" cx="0.42" cy="0.38" r="0.62">
++      <stop offset="0%" stop-color="#f5f3e7"/>
++      <stop offset="65%" stop-color="#dedac6"/>
++      <stop offset="100%" stop-color="#aeb5a8"/>
++    </radialGradient>
++
++    <radialGradient id="bell-moon-aura" cx="0.5" cy="0.5" r="0.5">
++      <stop offset="0%" stop-color="#8ab0b8" stop-opacity="0.28"/>
++      <stop offset="55%" stop-color="#3c6470" stop-opacity="0.10"/>
++      <stop offset="100%" stop-color="#0b1920" stop-opacity="0"/>
++    </radialGradient>
++
++    <radialGradient id="bell-win-aura" cx="0.5" cy="0.5" r="0.5">
++      <stop offset="0%" stop-color="#ffd166" stop-opacity="0.42"/>
++      <stop offset="55%" stop-color="#f4a226" stop-opacity="0.14"/>
++      <stop offset="100%" stop-color="#f4a226" stop-opacity="0"/>
++    </radialGradient>
++
++    <linearGradient id="bell-mist-1" x1="0" y1="0" x2="0" y2="1">
++      <stop offset="0%" stop-color="#5e8791" stop-opacity="0.36"/>
++      <stop offset="100%" stop-color="#162d36" stop-opacity="0"/>
++    </linearGradient>
++
++    <linearGradient id="bell-mist-2" x1="0" y1="0" x2="0" y2="1">
++      <stop offset="0%" stop-color="#7aa2ab" stop-opacity="0.32"/>
++      <stop offset="100%" stop-color="#0d1e25" stop-opacity="0"/>
++    </linearGradient>
++
++    <linearGradient id="bell-left-dark" x1="0" y1="0.5" x2="0.68" y2="0.5">
++      <stop offset="0%" stop-color="#04090c" stop-opacity="0.92"/>
++      <stop offset="52%" stop-color="#050c10" stop-opacity="0.68"/>
++      <stop offset="100%" stop-color="#050c10" stop-opacity="0"/>
++    </linearGradient>
++
++    <linearGradient id="bell-bottom-dark" x1="0.5" y1="1" x2="0.5" y2="0.58">
++      <stop offset="0%" stop-color="#030709" stop-opacity="0.96"/>
++      <stop offset="55%" stop-color="#050b0e" stop-opacity="0.62"/>
++      <stop offset="100%" stop-color="#050b0e" stop-opacity="0"/>
++    </linearGradient>
++
++    <!-- Woodcut engraving horizontal line pattern -->
++    <pattern id="bell-engrave" width="8" height="4" patternUnits="userSpaceOnUse">
++      <line x1="0" y1="1.5" x2="8" y2="1.5" stroke="#a6c4cb" stroke-width="0.6" stroke-opacity="0.11"/>
++    </pattern>
++
++    <!-- Diagonal crosshatch for tower & hill engraving texture -->
++    <pattern id="bell-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
++      <line x1="0" y1="0" x2="0" y2="6" stroke="#22414c" stroke-width="0.8" stroke-opacity="0.35"/>
++    </pattern>
++
++    <clipPath id="bell-moon-clip">
++      <circle cx="560" cy="162" r="106"/>
++    </clipPath>
++  </defs>
++
++  <!-- Sky base -->
++  <rect width="800" height="440" fill="url(#bell-sky)"/>
++  <rect width="800" height="440" fill="url(#bell-engrave)"/>
++
++  <!-- Moon ambient halo & woodcut concentric rings -->
++  <circle cx="560" cy="162" r="210" fill="url(#bell-moon-aura)"/>
++  <g fill="none" stroke="#6d939c" stroke-opacity="0.22">
++    <circle cx="560" cy="162" r="122" stroke-width="0.9" stroke-dasharray="14 6 4 6"/>
++    <circle cx="560" cy="162" r="142" stroke-width="0.7" stroke-dasharray="26 10 3 10"/>
++    <circle cx="560" cy="162" r="168" stroke-width="0.6" stroke-dasharray="8 14"/>
++  </g>
++
++  <!-- Giant pale moon -->
++  <circle cx="560" cy="162" r="106" fill="url(#bell-moon-grad)"/>
++  <g clip-path="url(#bell-moon-clip)">
++    <!-- Subtle engraved lunar maria & horizontal woodcut lines -->
++    <path d="M510 92 Q545 105 568 135 Q540 148 518 132 Z" fill="#c7c4b1" opacity="0.45"/>
++    <path d="M605 110 Q638 130 645 170 Q610 185 592 152 Z" fill="#bdb9a6" opacity="0.4"/>
++    <path d="M475 180 Q510 165 530 205 Q495 225 468 202 Z" fill="#c2beab" opacity="0.35"/>
++    <g stroke="#8e9487" stroke-width="0.55" stroke-opacity="0.22">
++      <line x1="450" y1="80" x2="670" y2="80"/>
++      <line x1="450" y1="92" x2="670" y2="92"/>
++      <line x1="450" y1="104" x2="670" y2="104"/>
++      <line x1="450" y1="116" x2="670" y2="116"/>
++      <line x1="450" y1="128" x2="670" y2="128"/>
++      <line x1="450" y1="140" x2="670" y2="140"/>
++      <line x1="450" y1="152" x2="670" y2="152"/>
++      <line x1="450" y1="164" x2="670" y2="164"/>
++      <line x1="450" y1="176" x2="670" y2="176"/>
++      <line x1="450" y1="188" x2="670" y2="188"/>
++      <line x1="450" y1="200" x2="670" y2="200"/>
++      <line x1="450" y1="212" x2="670" y2="212"/>
++      <line x1="450" y1="224" x2="670" y2="224"/>
++      <line x1="450" y1="236" x2="670" y2="236"/>
++      <line x1="450" y1="248" x2="670" y2="248"/>
++    </g>
++  </g>
++
++  <!-- Distant mountain ridge -->
++  <path d="M0 295 L120 262 L245 278 L375 232 L495 256 L620 220 L740 245 L800 232 L800 440 L0 440 Z" fill="#0d2028"/>
++
++  <!-- Cold mist layer 1 -->
++  <path d="M0 282 Q150 258 310 276 T610 252 T800 268 L800 380 L0 380 Z" fill="url(#bell-mist-1)"/>
++
++  <!-- Mid-ground hillside rising to bell tower crest -->
++  <path d="M180 375 Q360 315 475 282 Q545 262 618 272 Q705 285 800 335 L800 440 L180 440 Z" fill="#09161c"/>
++  <path d="M350 340 Q480 280 570 272 Q650 270 760 325 L760 440 L350 440 Z" fill="url(#bell-hatch)"/>
++
++  <!-- Far pine forest ridge (mid-ground) -->
++  <path d="M0 320 L18 290 L30 312 L46 278 L60 308 L78 270 L95 305 L112 268 L130 304 L148 276 L166 306 L186 266 L205 302 L222 272 L240 306 L258 265 L278 302 L296 272 L315 305 L335 260 L354 298 L374 268 L392 302 L412 262 L430 296 L448 274 L466 298 L484 275 L500 296 L500 365 L0 365 Z" fill="#0a181f"/>
++  <path d="M622 292 L638 258 L652 288 L668 248 L684 285 L702 252 L718 286 L736 245 L754 284 L772 255 L788 286 L800 265 L800 365 L622 365 Z" fill="#0a181f"/>
++
++  <!-- Cold mist layer 2 wrapping the base of the tower hill -->
++  <path d="M0 318 Q180 298 370 314 T680 294 T800 308 L800 415 L0 415 Z" fill="url(#bell-mist-2)"/>
++
++  <!-- Gothic Bell Tower on hillside at x=560 -->
++  <g id="gothic-bell-tower">
++    <!-- Warm window glow aura -->
++    <circle cx="560" cy="215" r="56" fill="url(#bell-win-aura)"/>
++    <circle cx="560" cy="158" r="38" fill="url(#bell-win-aura)"/>
++
++    <!-- Side chapel wing (left of main tower) -->
++    <path d="M510 282 L510 236 L522 214 L536 236 L536 282 Z" fill="#081318" stroke="#244652" stroke-width="0.8"/>
++    <!-- Side buttress & pinnacle (right of main tower) -->
++    <path d="M584 282 L584 228 L596 208 L606 232 L606 282 Z" fill="#081318" stroke="#244652" stroke-width="0.8"/>
++
++    <!-- Main tower body with stepped buttresses -->
++    <path d="M524 286 L528 242 L532 242 L534 190 L538 190 L540 144 L580 144 L582 190 L586 190 L588 242 L592 242 L596 286 Z" fill="#071116" stroke="#2b525f" stroke-width="0.9"/>
++
++    <!-- Flanking corner pinnacles -->
++    <path d="M535 144 L538 116 L542 144 Z" fill="#071116" stroke="#2b525f" stroke-width="0.7"/>
++    <path d="M578 144 L582 116 L585 144 Z" fill="#071116" stroke="#2b525f" stroke-width="0.7"/>
++
++    <!-- Steep Gothic central spire + finial cross -->
++    <path d="M542 144 L560 56 L578 144 Z" fill="#060f14" stroke="#376473" stroke-width="0.9"/>
++    <line x1="560" y1="56" x2="560" y2="144" stroke="#2c5360" stroke-width="0.7"/>
++    <!-- Finial cross -->
++    <line x1="560" y1="42" x2="560" y2="58" stroke="#8ab0b8" stroke-width="1.3"/>
++    <line x1="554" y1="48" x2="566" y2="48" stroke="#8ab0b8" stroke-width="1.1"/>
++
++    <!-- Horizontal stone cornice bands -->
++    <line x1="534" y1="188" x2="586" y2="188" stroke="#2f5866" stroke-width="1.2"/>
++    <line x1="530" y1="234" x2="590" y2="234" stroke="#2f5866" stroke-width="1.2"/>
++
++    <!-- Belfry arch with hanging bell silhouette -->
++    <path d="M550 184 L550 160 Q560 148 570 160 L570 184 Z" fill="#f4a226" fill-opacity="0.28" stroke="#ffd166" stroke-width="0.8" stroke-opacity="0.65"/>
++    <path d="M555 174 Q556 164 560 163 Q564 164 565 174 L567 177 L553 177 Z" fill="#060e13"/>
++    <circle cx="560" cy="178" r="1.6" fill="#ffd166"/>
++
++    <!-- Lit golden Gothic lancet windows -->
++    <!-- Upper tier pair -->
++    <path d="M546 226 L546 205 Q550.5 198 555 205 L555 226 Z" fill="#ffd166"/>
++    <path d="M548 225 L548 206 Q550.5 201 553 206 L553 225 Z" fill="#fff3c4"/>
++    <path d="M565 226 L565 205 Q569.5 198 574 205 L574 226 Z" fill="#ffd166"/>
++    <path d="M567 225 L567 206 Q569.5 201 572 206 L572 225 Z" fill="#fff3c4"/>
++
++    <!-- Lower tier central tall lancet & side chapel window -->
++    <path d="M555 270 L555 246 Q560 238 565 246 L565 270 Z" fill="#f4a226"/>
++    <path d="M557 268 L557 248 Q560 242 563 248 L563 268 Z" fill="#ffe599"/>
++    <path d="M518 266 L518 250 Q521.5 245 525 250 L525 266 Z" fill="#ffd166" fill-opacity="0.9"/>
++    <path d="M592 266 L592 252 Q595 247 598 252 L598 266 Z" fill="#f4a226" fill-opacity="0.85"/>
++
++    <!-- Rose oculus detail -->
++    <circle cx="560" cy="130" r="4.5" fill="#ffd166" fill-opacity="0.75" stroke="#376473" stroke-width="0.7"/>
++  </g>
++
++  <!-- Tiny flock of birds arcing across the moon -->
++  <g fill="none" stroke="#081217" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
++    <path d="M472 112 Q476 108 480 112 Q484 108 488 112"/>
++    <path d="M494 126 Q497 123 500 126 Q503 123 506 126" stroke-width="1.3"/>
++    <path d="M484 138 Q487 135 490 138 Q493 135 496 138" stroke-width="1.2"/>
++    <path d="M514 104 Q517 101 520 104 Q523 101 526 104" stroke-width="1.2"/>
++    <path d="M602 124 Q606 120 610 124 Q614 120 618 124" stroke-width="1.4"/>
++    <path d="M624 136 Q627 133 630 136 Q633 133 636 136" stroke-width="1.2"/>
++    <path d="M614 148 Q616.5 145.5 619 148 Q621.5 145.5 624 148" stroke-width="1.1"/>
++    <path d="M638 116 Q640.5 113.5 643 116 Q645.5 113.5 648 116" stroke-width="1.0"/>
++  </g>
++
++  <!-- Foreground layered pine forest (dark & dense on left and bottom) -->
++  <path d="M0 440 L0 268 L14 295 L26 242 L44 296 L58 228 L78 292 L95 250 L114 300 L132 238 L154 298 L174 260 L195 312 L214 248 L236 308 L258 272 L280 322 L302 276 L325 326 L348 290 L370 338 L394 302 L418 346 L442 315 L468 358 L495 335 L520 370 L552 348 L585 376 L615 344 L646 372 L674 322 L702 362 L728 308 L756 356 L780 296 L800 338 L800 440 Z" fill="#050d11"/>
++
++  <!-- Closer crisp foreground pines on right edge & far left -->
++  <path d="M0 440 L0 310 L22 348 L42 292 L66 354 L90 308 L116 365 L142 325 L168 378 L205 352 L240 392 L310 382 L420 405 L560 400 L660 384 L692 340 L718 386 L748 326 L776 380 L800 342 L800 440 Z" fill="#03080b"/>
++
++  <!-- Dark readability vignette on left and bottom for white text overlay -->
++  <rect width="800" height="440" fill="url(#bell-left-dark)"/>
++  <rect width="800" height="440" fill="url(#bell-bottom-dark)"/>
++</svg>
+diff --git a/apps/web/src/mobile/art/spire.svg b/apps/web/src/mobile/art/spire.svg
+new file mode 100644
+index 0000000..5e84bf2
+--- /dev/null
++++ b/apps/web/src/mobile/art/spire.svg
+@@ -0,0 +1,148 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440">
++  <defs>
++    <linearGradient id="spire-sky" x1="0" y1="0" x2="0.9" y2="0.85">
++      <stop offset="0%" stop-color="#070514"/>
++      <stop offset="45%" stop-color="#130e30"/>
++      <stop offset="78%" stop-color="#2c1d59"/>
++      <stop offset="100%" stop-color="#171136"/>
++    </linearGradient>
++
++    <radialGradient id="spire-twilight-glow" cx="0.72" cy="0.42" r="0.52">
++      <stop offset="0%" stop-color="#6e449e" stop-opacity="0.48"/>
++      <stop offset="50%" stop-color="#332063" stop-opacity="0.22"/>
++      <stop offset="100%" stop-color="#0a071a" stop-opacity="0"/>
++    </radialGradient>
++
++    <radialGradient id="spire-beacon-glow" cx="0.5" cy="0.5" r="0.5">
++      <stop offset="0%" stop-color="#ffe8a3" stop-opacity="0.75"/>
++      <stop offset="45%" stop-color="#f5c96b" stop-opacity="0.22"/>
++      <stop offset="100%" stop-color="#f5c96b" stop-opacity="0"/>
++    </radialGradient>
++
++    <linearGradient id="spire-snow-lit" x1="0" y1="0" x2="0.4" y2="1">
++      <stop offset="0%" stop-color="#dce4ff"/>
++      <stop offset="60%" stop-color="#96aad9"/>
++      <stop offset="100%" stop-color="#4e5c94"/>
++    </linearGradient>
++
++    <linearGradient id="spire-snow-shadow" x1="0" y1="0" x2="1" y2="1">
++      <stop offset="0%" stop-color="#2a2254"/>
++      <stop offset="100%" stop-color="#120e2b"/>
++    </linearGradient>
++
++    <linearGradient id="spire-left-dark" x1="0" y1="0.5" x2="0.64" y2="0.5">
++      <stop offset="0%" stop-color="#060411" stop-opacity="0.94"/>
++      <stop offset="55%" stop-color="#090718" stop-opacity="0.66"/>
++      <stop offset="100%" stop-color="#090718" stop-opacity="0"/>
++    </linearGradient>
++
++    <linearGradient id="spire-bottom-dark" x1="0.5" y1="1" x2="0.5" y2="0.56">
++      <stop offset="0%" stop-color="#05030e" stop-opacity="0.97"/>
++      <stop offset="58%" stop-color="#080615" stop-opacity="0.64"/>
++      <stop offset="100%" stop-color="#080615" stop-opacity="0"/>
++    </linearGradient>
++  </defs>
++
++  <!-- Twilight sky -->
++  <rect width="800" height="440" fill="url(#spire-sky)"/>
++  <rect width="800" height="440" fill="url(#spire-twilight-glow)"/>
++
++  <!-- Fine celestial gold orbital rings centered around spire apex (560, 145) -->
++  <g fill="none" stroke="#f5c96b">
++    <ellipse cx="560" cy="145" rx="178" ry="62" transform="rotate(-18 560 145)" stroke-width="0.9" stroke-opacity="0.62"/>
++    <ellipse cx="560" cy="145" rx="225" ry="86" transform="rotate(14 560 145)" stroke-width="0.7" stroke-opacity="0.42" stroke-dasharray="10 6 2 6"/>
++    <circle cx="560" cy="145" r="126" stroke-width="0.75" stroke-opacity="0.45" stroke-dasharray="4 8"/>
++    <circle cx="560" cy="145" r="248" stroke-width="0.55" stroke-opacity="0.25"/>
++  </g>
++  <!-- Orbital nodes -->
++  <circle cx="716" cy="94" r="3" fill="#ffe59e"/>
++  <circle cx="404" cy="196" r="2.2" fill="#f5c96b"/>
++  <circle cx="662" cy="222" r="2.5" fill="#ffe59e" fill-opacity="0.85"/>
++  <circle cx="468" cy="64" r="1.8" fill="#f5c96b"/>
++
++  <!-- Starlight & 4-point sparkles -->
++  <g fill="#e8ecff">
++    <circle cx="420" cy="46" r="1.2" opacity="0.8"/>
++    <circle cx="496" cy="34" r="1.4" opacity="0.9"/>
++    <circle cx="540" cy="52" r="1.0" opacity="0.7"/>
++    <circle cx="635" cy="42" r="1.3" opacity="0.85"/>
++    <circle cx="695" cy="68" r="1.5" opacity="0.9"/>
++    <circle cx="746" cy="48" r="1.1" opacity="0.75"/>
++    <circle cx="765" cy="118" r="1.2" opacity="0.7"/>
++    <circle cx="385" cy="98" r="1.0" opacity="0.65"/>
++    <circle cx="452" cy="126" r="1.1" opacity="0.7"/>
++    <circle cx="672" cy="156" r="1.0" opacity="0.65"/>
++  </g>
++  <!-- Crisp 4-point stars -->
++  <g fill="#ffe8a3">
++    <path d="M648 72 L650 80 L658 82 L650 84 L648 92 L646 84 L638 82 L646 80 Z"/>
++    <path d="M474 84 L475.5 90 L481.5 91.5 L475.5 93 L474 99 L472.5 93 L466.5 91.5 L472.5 90 Z" opacity="0.85"/>
++    <path d="M722 142 L723.5 147 L728.5 148.5 L723.5 150 L722 155 L720.5 150 L715.5 148.5 L720.5 147 Z" opacity="0.8"/>
++  </g>
++
++  <!-- Distant cold snow mountain range -->
++  <!-- Far left-center peaks -->
++  <polygon points="150,330 278,224 395,330" fill="#1b153d"/>
++  <polygon points="278,224 316,258 292,282 262,258" fill="#5e6fa8" opacity="0.55"/>
++
++  <!-- Right-side high alpine peaks framing the spire -->
++  <polygon points="360,340 468,186 588,340" fill="url(#spire-snow-shadow)"/>
++  <polygon points="468,186 508,242 478,272 442,250 422,262" fill="url(#spire-snow-lit)" opacity="0.85"/>
++
++  <polygon points="595,355 708,166 800,285 800,355" fill="url(#spire-snow-shadow)"/>
++  <polygon points="708,166 756,228 724,254 696,232 666,246" fill="url(#spire-snow-lit)" opacity="0.9"/>
++
++  <!-- Mid-ground snowy ridges -->
++  <polygon points="0,345 120,288 235,326 355,268 460,336 460,440 0,440" fill="#120e2b"/>
++  <polygon points="355,268 386,292 365,308 338,292" fill="#7c8ec4" opacity="0.55"/>
++
++  <!-- Lone sheer cliff & Castle Spire at x=560 -->
++  <!-- Sheer crag -->
++  <polygon points="496,440 524,256 544,234 576,234 598,262 628,440" fill="#0d0a21"/>
++  <!-- Lit icy facet on left side of cliff -->
++  <polygon points="524,256 544,234 556,234 548,312 528,365 508,440 496,440" fill="#2c2459"/>
++  <polygon points="530,264 544,238 552,248 542,292" fill="#6b7db8" opacity="0.6"/>
++
++  <!-- Castle Spire structure -->
++  <g id="castle-spire">
++    <!-- Golden beacon halo near upper keep -->
++    <circle cx="560" cy="145" r="32" fill="url(#spire-beacon-glow)"/>
++
++    <!-- Lower bastion & flying buttress arches -->
++    <path d="M532 238 L532 204 L544 194 L544 238 Z" fill="#100c29" stroke="#53639c" stroke-width="0.8"/>
++    <path d="M576 238 L576 196 L588 206 L588 238 Z" fill="#0c0920" stroke="#3c4878" stroke-width="0.8"/>
++
++    <!-- Main central tower shaft -->
++    <polygon points="544,238 548,144 572,144 576,238" fill="#0f0b26" stroke="#6273b0" stroke-width="0.9"/>
++    <!-- Left snow/moonlit edge on tower -->
++    <polygon points="544,238 548,144 556,144 554,238" fill="#282154"/>
++
++    <!-- Flanking slender pinnacles -->
++    <polygon points="536,204 540,158 544,204" fill="#141033" stroke="#6273b0" stroke-width="0.7"/>
++    <polygon points="576,206 580,162 584,206" fill="#0d0921" stroke="#47558a" stroke-width="0.7"/>
++
++    <!-- Upper crown gallery -->
++    <polygon points="545,144 549,126 571,126 575,144" fill="#161136" stroke="#7d8fd1" stroke-width="0.8"/>
++
++    <!-- Needle-sharp fantasy central spire -->
++    <polygon points="550,126 560,54 570,126" fill="#120d2e" stroke="#9eb0eb" stroke-width="0.9"/>
++    <line x1="560" y1="42" x2="560" y2="126" stroke="#f5c96b" stroke-width="1"/>
++    <circle cx="560" cy="54" r="2.2" fill="#ffe8a3"/>
++
++    <!-- Tiny warm gold castle windows -->
++    <rect x="558" y="131" width="4" height="8" rx="2" fill="#ffe8a3"/>
++    <rect x="553" y="156" width="3" height="7" rx="1.5" fill="#f5c96b"/>
++    <rect x="564" y="156" width="3" height="7" rx="1.5" fill="#f5c96b" opacity="0.85"/>
++    <rect x="558" y="182" width="3.5" height="9" rx="1.5" fill="#ffe8a3"/>
++    <rect x="537" y="212" width="2.5" height="6" rx="1" fill="#f5c96b" opacity="0.8"/>
++    <rect x="580" y="214" width="2.5" height="6" rx="1" fill="#f5c96b" opacity="0.7"/>
++  </g>
++
++  <!-- Foreground dark jagged ridge on left and bottom for white text legibility -->
++  <polygon points="0,318 96,294 198,334 316,304 428,362 518,440 0,440" fill="#070512"/>
++  <polygon points="622,440 692,358 758,382 800,348 800,440" fill="#070512"/>
++
++  <!-- Left & bottom dark vignette -->
++  <rect width="800" height="440" fill="url(#spire-left-dark)"/>
++  <rect width="800" height="440" fill="url(#spire-bottom-dark)"/>
++</svg>
+diff --git a/apps/web/src/mobile/combat-mobile.css b/apps/web/src/mobile/combat-mobile.css
+new file mode 100644
+index 0000000..aee23cf
+--- /dev/null
++++ b/apps/web/src/mobile/combat-mobile.css
+@@ -0,0 +1,175 @@
++/* Mobile layout for CoC7 combat, deployment modal, and chase modal (Chromium 92+). */
++
++/* 1. Shared touch targets, overflow guards, and fluid grids */
++body.m2-active .abyss-field .abyss-combat-panel,
++body.m2-active .abyss-field .abyss-combat-panel *,
++body.m2-active .abyss-field .abyss-modal[aria-label="部署参战角色"],
++body.m2-active .abyss-field .abyss-modal[aria-label="部署参战角色"] *,
++body.m2-active .abyss-field .coc-chase,
++body.m2-active .abyss-field .coc-chase * {
++  min-width: 0;
++  max-width: 100%;
++  overflow-wrap: anywhere;
++}
++
++body.m2-active .abyss-field .abyss-combat-panel button,
++body.m2-active .abyss-field .abyss-combat-panel summary,
++body.m2-active .abyss-field .abyss-modal[aria-label="部署参战角色"] button,
++body.m2-active .abyss-field .coc-chase button,
++body.m2-active .abyss-field .coc-chase summary {
++  min-height: 44px;
++  white-space: normal;
++  text-align: center;
++  touch-action: manipulation;
++}
++
++body.m2-active .abyss-field .abyss-combat-panel select,
++body.m2-active .abyss-field .abyss-combat-panel input:not([type="checkbox"]):not([type="radio"]),
++body.m2-active .abyss-field .abyss-modal[aria-label="部署参战角色"] select,
++body.m2-active
++  .abyss-field
++  .abyss-modal[aria-label="部署参战角色"]
++  input:not([type="checkbox"]):not([type="radio"]),
++body.m2-active .abyss-field .coc-chase select,
++body.m2-active .abyss-field .coc-chase input:not([type="checkbox"]):not([type="radio"]) {
++  min-height: 44px;
++  font-size: 16px;
++}
++
++/* 2. Combat panel (320px/360px fullscreen & 300-490px tablet right pane) */
++body.m2-active .abyss-field .abyss-combat-panel {
++  margin: 0;
++  padding: 12px;
++}
++
++body.m2-active .abyss-field .abyss-combat-panel .abyss-actions,
++body.m2-active .abyss-field .abyss-combat-panel .abyss-keeper-console .abyss-actions {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 8px;
++}
++
++body.m2-active .abyss-field .abyss-combat-panel .abyss-actions > button {
++  flex: 1 1 120px;
++}
++
++body.m2-active .abyss-field .abyss-combat-panel .abyss-ruling-fields,
++body.m2-active .abyss-field .abyss-combat-panel .abyss-tactics {
++  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
++  gap: 8px;
++}
++
++body.m2-active .abyss-field .abyss-combat-panel .abyss-check {
++  display: flex;
++  flex-direction: row;
++  align-items: center;
++  gap: 10px;
++  min-height: 44px;
++}
++
++body.m2-active .abyss-field .abyss-combat-panel .abyss-check input[type="checkbox"] {
++  width: 20px;
++  height: 20px;
++  margin: 0;
++}
++
++body.m2-active .abyss-field .abyss-combat-panel details > summary {
++  display: list-item;
++  text-align: left;
++  padding: 8px 0;
++}
++
++/* 3. Combat deployment modal (240-850px content width) */
++body.m2-active .abyss-field .abyss-modal[aria-label="部署参战角色"] fieldset {
++  margin: 10px 0;
++  padding: 10px 12px 4px;
++}
++
++body.m2-active .abyss-field .abyss-modal[aria-label="部署参战角色"] .abyss-grid.two {
++  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
++  gap: 0 12px;
++}
++
++body.m2-active
++  .abyss-field
++  .abyss-modal[aria-label="部署参战角色"]
++  .abyss-form
++  > fieldset
++  > button.abyss-primary {
++  width: 100%;
++  margin-top: 6px;
++}
++
++/* 4. Chase modal & Keeper console (replaces @container for Chromium 92) */
++body.m2-active .abyss-field .coc-chase .coc-chase-row > button,
++body.m2-active .abyss-field .coc-chase .coc-chase-kp-actions > button {
++  flex: 1 1 120px;
++}
++
++body.m2-active .abyss-field .coc-chase .coc-chase-unit form.coc-chase-row > label {
++  flex: 1 1 100%;
++}
++
++body.m2-active .abyss-field .coc-chase .coc-chase-unit input[type="number"] {
++  width: 100%;
++  max-width: 120px;
++}
++
++body.m2-active .abyss-field .coc-chase summary {
++  display: list-item;
++  text-align: left;
++}
++
++@media (max-width: 600px) {
++  body.m2-active .abyss-field .coc-chase .coc-chase-unit,
++  body.m2-active .abyss-field .coc-chase .coc-chase-ruling,
++  body.m2-active .abyss-field .coc-chase .coc-chase-kp .coc-chase-kp-box,
++  body.m2-active .abyss-field .coc-chase .coc-chase-kp-console form {
++    padding: 8px;
++  }
++
++  body.m2-active .abyss-field .coc-chase .coc-chase-track {
++    grid-template-columns: minmax(0, 1fr);
++  }
++
++  body.m2-active .abyss-field .coc-chase .coc-chase-track li {
++    display: grid;
++    grid-template-columns: 74px minmax(0, 1fr);
++    gap: 4px 8px;
++    padding: 0;
++  }
++
++  body.m2-active .abyss-field .coc-chase .coc-chase-track strong {
++    grid-column: 1;
++    grid-row: 1;
++    border-bottom: 0;
++    padding-left: 11px;
++    margin-right: 0;
++  }
++
++  body.m2-active .abyss-field .coc-chase .coc-chase-track strong::before {
++    top: 7px;
++    bottom: auto;
++  }
++
++  body.m2-active .abyss-field .coc-chase .coc-chase-track span,
++  body.m2-active .abyss-field .coc-chase .coc-chase-track b {
++    grid-column: 2;
++  }
++}
++
++/* 5. Landscape phone density */
++@media (max-height: 500px) and (orientation: landscape) {
++  body.m2-active .abyss-field .abyss-combat-panel {
++    padding: 8px 10px;
++  }
++
++  body.m2-active .abyss-field .abyss-combat-panel label,
++  body.m2-active .abyss-field .abyss-modal[aria-label="部署参战角色"] label {
++    margin-bottom: 10px;
++  }
++
++  body.m2-active .abyss-field .coc-chase .coc-chase-body {
++    gap: 10px;
++  }
++}
+diff --git a/apps/web/src/mobile/dossier.css b/apps/web/src/mobile/dossier.css
+new file mode 100644
+index 0000000..88b0e8e
+--- /dev/null
++++ b/apps/web/src/mobile/dossier.css
+@@ -0,0 +1,154 @@
++/* Chat and dossier share the same visual viewport, including a raised keyboard. */
++.m3-split {
++  --desk: min(100vw, 1320px);
++  --rail: clamp(338px, 42vw, 520px);
++  --gutter: calc((100vw - var(--desk)) / 2);
++}
++body.m2-active .m3-split .m2-room {
++  left: var(--gutter);
++  right: auto;
++  width: calc(var(--desk) - var(--rail));
++  max-width: none;
++}
++body.m2-active .m3-rail {
++  visibility: visible;
++  position: fixed;
++  z-index: 65;
++  top: var(--m2-top, 0px);
++  right: var(--gutter);
++  height: var(--m2-height, 100vh);
++  width: var(--rail);
++  display: flex;
++  flex-direction: column;
++  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
++  border-left: 2px solid var(--rule-strong);
++  background: var(--paper) var(--parchment) center / cover;
++  color: var(--ink);
++}
++.m3-rail > header {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  min-height: 54px;
++  padding: 0 6px 0 16px;
++  background: #193532;
++  color: #fff;
++  font: bold 17px var(--serif);
++}
++.abyss-app .m3-rail > header button {
++  width: 44px;
++  height: 44px;
++  background: none;
++  box-shadow: none;
++  color: #a1e2cd;
++  border: 0;
++  padding: 0;
++}
++.m3-rail > .m3-dossier {
++  overflow: auto;
++  overscroll-behavior: contain;
++  padding: 14px;
++}
++.m3-dossier {
++  overflow-wrap: anywhere;
++  font-variant-numeric: tabular-nums;
++}
++.m3-tools {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 5px;
++  margin-bottom: 12px;
++}
++.m3-tools:empty {
++  display: none;
++}
++.m3-dossier .m3-tools button {
++  flex: auto;
++  gap: 4px;
++  padding: 6px;
++  min-height: 44px;
++  font-size: 13px;
++}
++body.m2-active .abyss-field .abyss-overlay {
++  top: var(--m2-top, 0px);
++  height: var(--m2-height, 100vh);
++  bottom: auto;
++  padding-top: max(6px, env(safe-area-inset-top));
++}
++body.m2-active .abyss-field .abyss-overlay .abyss-modal {
++  max-height: 100%;
++  overflow-wrap: anywhere;
++  scroll-padding-top: 58px;
++}
++body.m2-active .abyss-field .abyss-modal > header {
++  position: sticky;
++  top: -4px;
++  z-index: 3;
++  margin-bottom: 10px;
++  padding-bottom: 4px;
++  align-items: center;
++  background: var(--paper);
++}
++body.m2-active .abyss-field .abyss-modal > header h2 {
++  font-size: 19px;
++  max-height: 3em;
++  overflow: auto;
++}
++body.m2-active .abyss-field .abyss-modal > header > button {
++  min-width: 44px;
++}
++body.m2-active .abyss-field .abyss-modal :is(fieldset, input, select, label) {
++  min-width: 0;
++  max-width: 100%;
++}
++body.m2-active .abyss-field .abyss-modal .abyss-mind {
++  margin: 0;
++  padding: 6px;
++}
++body.m2-active .abyss-field .abyss-modal .abyss-mind > details > summary {
++  display: none;
++}
++body.m2-active .abyss-field .abyss-roll-form-fields .abyss-form-grid {
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 8px;
++}
++.m3-counters > div {
++  display: grid;
++  grid-template-columns: minmax(60px, 1fr) 44px minmax(60px, 25%) 44px;
++  gap: 6px;
++  align-items: center;
++  margin-block: 10px;
++}
++.m3-counters span {
++  font-weight: bold;
++}
++.abyss-overlay .m3-check {
++  font-size: 17px;
++  font-weight: bold;
++  padding: 10px;
++  border-left: 3px solid var(--blood);
++  background: var(--paper-light);
++}
++.m3-check small {
++  display: block;
++  font-weight: normal;
++  color: var(--ink-soft);
++}
++.m3-counters span small {
++  display: block;
++  font-weight: normal;
++}
++.abyss-overlay .m3-counters :is(input, button) {
++  padding: 4px;
++  height: 44px;
++  text-align: center;
++}
++.abyss-overlay .m3-counters button {
++  font-size: 22px;
++}
++@media (min-width: 760px) {
++  body.m2-active .abyss-field .abyss-overlay {
++    align-items: center;
++    padding: 16px;
++  }
++}
+diff --git a/apps/web/src/mobile/field-tools.css b/apps/web/src/mobile/field-tools.css
+new file mode 100644
+index 0000000..2d876ef
+--- /dev/null
++++ b/apps/web/src/mobile/field-tools.css
+@@ -0,0 +1,117 @@
++@import "./combat-mobile.css";
++@import "./handbook-mobile.css";
++@import "./tactical-mobile.css";
++
++/* Keep the desktop components mounted, including commands awaiting a receipt. */
++.m35-head {
++  display: none;
++}
++.m35-story,
++.m35-encounters {
++  display: contents;
++}
++.abyss-app .abyss-field-sidebar .m35-encounters > .abyss-rules-button {
++  width: 100%;
++  margin: 0 0 12px;
++}
++body.m2-active .abyss-field-sidebar.m35-pane {
++  position: fixed;
++  visibility: visible;
++  z-index: 66;
++  inset: var(--m2-top, 0px) var(--gutter, 0px) auto auto;
++  width: var(--rail, 100%);
++  height: var(--m2-height, 100vh);
++  max-height: none;
++  display: flex;
++  flex-direction: column;
++  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
++  overflow: hidden;
++  background: var(--paper) var(--parchment) center / cover;
++  color: var(--ink);
++  border-left: 1px solid var(--rule-strong);
++  overflow-wrap: anywhere;
++}
++.m35-pane > :not(.m35-head, .m35-story, .m35-encounters),
++.m35-pane[data-page="story"] > .m35-encounters,
++.m35-pane[data-page="encounters"] > .m35-story {
++  display: none;
++}
++.m35-pane .m35-head {
++  display: block;
++  flex: none;
++}
++.m35-tabs,
++.m35-drawers {
++  display: flex;
++  gap: 6px;
++}
++.m35-tabs {
++  padding: 5px;
++  background: #193532;
++}
++.m35-drawers:not(:empty) {
++  padding: 8px 10px 0;
++}
++.m35-pane .m35-head button {
++  position: static;
++  transform: none;
++  flex: 1;
++  flex-direction: row;
++  min-height: 44px;
++  padding: 6px 3px;
++  gap: 4px;
++  font-size: 14px;
++  touch-action: manipulation;
++  z-index: auto;
++}
++.m35-pane .m35-head button span {
++  writing-mode: horizontal-tb;
++  letter-spacing: normal;
++}
++.m35-pane .m35-tabs button {
++  background: none;
++  border: 0;
++  color: #bcdfd5;
++  box-shadow: none;
++}
++.m35-pane .m35-tabs button[aria-pressed="true"] {
++  background: #345550;
++  color: white;
++  box-shadow: inset 0 -3px #9ad9c7;
++}
++.m35-pane .m35-tabs button:last-child {
++  flex: 0 0 44px;
++}
++.m35-pane > :is(.m35-story, .m35-encounters) {
++  display: block;
++  min-height: 0;
++  overflow: auto;
++  overscroll-behavior: contain;
++  padding: 10px;
++}
++.m35-pane .m35-encounters > button,
++.m35-pane summary {
++  min-height: 44px;
++}
++.m35-pane .abyss-overlay {
++  visibility: visible;
++}
++body.m2-active .table-tools[data-tools-module="coc7"] .cb-drawer.is-open {
++  z-index: 80;
++  visibility: visible;
++}
++body.m2-active .tm.tw.tw-investigation {
++  z-index: 81;
++}
++body.m2-active .tm.tw.tw-investigation.drawer {
++  height: 100vh;
++  height: 100dvh;
++}
++@media (max-width: 759px) {
++  body.m2-active .abyss-field-sidebar.m35-pane {
++    padding-left: env(safe-area-inset-left);
++  }
++  body.m2-active .tm.tw.tw-investigation.drawer {
++    width: 100%;
++  }
++}
+diff --git a/apps/web/src/mobile/handbook-mobile.css b/apps/web/src/mobile/handbook-mobile.css
+new file mode 100644
+index 0000000..0c8ce4c
+--- /dev/null
++++ b/apps/web/src/mobile/handbook-mobile.css
+@@ -0,0 +1,174 @@
++/* M3.5: 主持手册 / 本章见闻 / 朗读 / 线索 / 建议 窄屏与侧栏适配 (Chromium 92+) */
++body.m2-active .m35-pane,
++body.m2-active
++  .m35-pane
++  :is(
++    .abyss-studio-chapter,
++    .abyss-handbook,
++    .abyss-handbook-action,
++    .abyss-handbook-person,
++    .abyss-clue-delivery,
++    .abyss-clue-inbox,
++    .abyss-suggestions
++  ) {
++  min-width: 0;
++  max-width: 100%;
++  box-sizing: border-box;
++  overflow-wrap: anywhere;
++}
++
++body.m2-active .m35-pane .abyss-studio-chapter > summary,
++body.m2-active .m35-pane .abyss-suggestions > details > summary,
++body.m2-active .m35-pane .abyss-handbook-action > details > summary,
++body.m2-active .m35-pane .abyss-suggestions details details summary {
++  min-height: 44px;
++  display: list-item;
++  padding-block: 10px;
++  touch-action: manipulation;
++  cursor: pointer;
++}
++
++body.m2-active .m35-pane :is(button, select) {
++  min-height: 44px;
++  max-width: 100%;
++  white-space: normal;
++  overflow-wrap: anywhere;
++  touch-action: manipulation;
++}
++
++body.m2-active .m35-pane :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
++  width: 100%;
++  max-width: 100%;
++  min-width: 0;
++  min-height: 44px;
++  font-size: 16px;
++  box-sizing: border-box;
++}
++
++body.m2-active .m35-pane textarea {
++  min-height: 76px;
++  resize: vertical;
++}
++
++body.m2-active .m35-pane :is(input[type="checkbox"], input[type="radio"]) {
++  width: 20px;
++  height: 20px;
++  flex: none;
++  margin: 0;
++}
++
++/* Let the page scroll from chapter text to delivery without a second scroll trap. */
++body.m2-active .m35-pane .abyss-studio-reading,
++body.m2-active .m35-pane .abyss-handbook {
++  max-height: none;
++  overflow: visible;
++  padding: 0 2px 8px;
++}
++
++body.m2-active
++  .m35-pane
++  :is(.abyss-handbook-row, .abyss-handbook-action .abyss-actions, .abyss-clue-options) {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 8px;
++}
++
++body.m2-active
++  .m35-pane
++  :is(.abyss-handbook-row, .abyss-handbook-action .abyss-actions, .abyss-clue-options)
++  > button {
++  flex: 1 1 116px;
++  padding: 8px 10px;
++}
++
++body.m2-active
++  .m35-pane
++  :is(
++    .abyss-handbook-page,
++    .abyss-studio-reading,
++    .abyss-handbook-copy,
++    .abyss-clue-text,
++    .chapter-rule-entry
++  )
++  :is(p, dt, dd, strong) {
++  overflow-wrap: anywhere;
++  word-break: break-word;
++}
++
++body.m2-active .m35-pane :is(.abyss-clue-options, .abyss-clue-seats) label {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  min-height: 44px;
++  padding: 4px 2px;
++  touch-action: manipulation;
++  cursor: pointer;
++}
++
++body.m2-active .m35-pane .abyss-clue-seats {
++  max-height: 24vh;
++  max-height: 24dvh;
++  overscroll-behavior: contain;
++}
++
++body.m2-active .m35-pane .abyss-clue-list {
++  max-height: 42vh;
++  max-height: 42dvh;
++  overscroll-behavior: contain;
++}
++
++body.m2-active .m35-pane .abyss-clue-list article {
++  padding-block: 10px;
++}
++
++body.m2-active .m35-pane .abyss-suggestions article {
++  padding: 10px;
++}
++
++body.m2-active .m35-pane .abyss-suggestions button {
++  padding: 8px 10px;
++  margin: 6px 6px 0 0;
++}
++
++body.m2-active .m35-pane .abyss-suggestions form label {
++  display: block;
++  min-height: 44px;
++  margin-bottom: 10px;
++}
++
++body.m2-active .m35-pane .abyss-suggestions form input[type="checkbox"] {
++  vertical-align: middle;
++  margin-right: 8px;
++}
++
++@media (max-width: 360px) {
++  body.m2-active
++    .m35-pane
++    :is(
++      .abyss-suggestions article,
++      .abyss-handbook-confirm,
++      .abyss-clue-preview,
++      .abyss-clue-board-preview,
++      .abyss-handbook-copy
++    ) {
++    padding: 8px;
++  }
++  body.m2-active
++    .m35-pane
++    :is(.abyss-suggestions button, .abyss-handbook-row > button, .abyss-clue-options > button) {
++    flex: 1 1 100%;
++    width: 100%;
++    margin-right: 0;
++  }
++}
++
++@media (orientation: landscape) and (max-height: 500px) {
++  body.m2-active .m35-pane .abyss-clue-list {
++    max-height: 36vh;
++    max-height: 36dvh;
++  }
++  body.m2-active .m35-pane .abyss-clue-seats {
++    max-height: 28vh;
++    max-height: 28dvh;
++  }
++}
+diff --git a/apps/web/src/mobile/investigator.css b/apps/web/src/mobile/investigator.css
+new file mode 100644
+index 0000000..ca2606e
+--- /dev/null
++++ b/apps/web/src/mobile/investigator.css
+@@ -0,0 +1,550 @@
++/* Pure presentational CoC7 mobile investigator sheet & keeper party roster.
++   Scoped under .m3-dossier to override .abyss-app / .abyss-overlay controls without doubled classes. */
++
++.m3-dossier :is(.m3-sheet, .m3-roster) {
++  color: var(--ink);
++  font-family: var(--serif);
++  font-size: 14px;
++  line-height: 1.45;
++  overflow-wrap: anywhere;
++  width: 100%;
++  min-width: 0;
++}
++
++.m3-dossier :is(.m3-sheet, .m3-roster) :is(h2, h3, h4, p, small) {
++  margin: 0;
++}
++
++.m3-dossier :is(.m3-sheet, .m3-roster) button {
++  font: inherit;
++  color: inherit;
++  background: transparent;
++  border: 0;
++  box-shadow: none;
++  border-radius: 0;
++  padding: 0;
++  margin: 0;
++  min-height: 44px;
++  min-width: 0;
++  touch-action: manipulation;
++  -webkit-tap-highlight-color: transparent;
++}
++
++.m3-dossier :is(.m3-sheet, .m3-roster) button:focus-visible,
++.m3-dossier .m3-sheet label.m3-search input:focus-visible {
++  outline: 2px solid var(--blood);
++  outline-offset: 2px;
++}
++
++/* ── Shared Badges & Cards ────────────────────────────────────────────── */
++
++.m3-badge {
++  display: inline-flex;
++  align-items: center;
++  gap: 4px;
++  padding: 2px 6px;
++  font-size: 11px;
++  font-weight: 600;
++  line-height: 1.35;
++  border: 1px solid var(--rule);
++  background: var(--paper);
++  color: var(--ink-soft);
++}
++
++.m3-badge.warn {
++  border-color: var(--brass);
++  color: var(--brass-ink);
++}
++
++.m3-badge.danger {
++  border-color: var(--blood);
++  background: rgba(139, 48, 44, 0.14);
++  color: var(--blood-ink);
++}
++
++.m3-badge.ok {
++  border-color: var(--moss-ink);
++  color: var(--moss-ink);
++}
++
++.m3-roster-empty,
++.m3-empty {
++  padding: 18px 12px;
++  text-align: center;
++  color: var(--ink-soft);
++  background: var(--paper-light);
++  border: 1px dashed var(--rule);
++  font-size: 13px;
++}
++
++/* ── Keeper Party Roster (.m3-roster) ─────────────────────────────────── */
++
++.m3-dossier .m3-roster {
++  display: flex;
++  flex-direction: column;
++  gap: 8px;
++}
++
++.m3-dossier .m3-roster button.m3-roster-item {
++  display: flex;
++  flex-direction: column;
++  align-items: stretch;
++  gap: 6px;
++  width: 100%;
++  padding: 10px;
++  text-align: left;
++  background: var(--paper-light);
++  border: 1px solid var(--rule-strong);
++  box-shadow:
++    inset 0 0 0 1px var(--paper-light),
++    inset 0 0 0 2px rgba(161, 139, 87, 0.45);
++}
++
++.m3-roster-head {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: baseline;
++  justify-content: space-between;
++  gap: 4px 8px;
++  min-width: 0;
++}
++
++.m3-roster-name {
++  font-family: var(--display);
++  font-size: 16px;
++  font-weight: 700;
++  min-width: 0;
++}
++
++.m3-roster-player {
++  font-size: 12px;
++  color: var(--ink-soft);
++  min-width: 0;
++}
++
++.m3-roster-meta {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: 4px 8px;
++  font-size: 12px;
++  color: var(--ink-soft);
++}
++
++.m3-roster-stats {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 4px 10px;
++  font-family: var(--typed);
++  font-size: 13px;
++  font-variant-numeric: lining-nums;
++  padding-top: 6px;
++  border-top: 1px dashed var(--rule);
++}
++
++.m3-roster-stat {
++  display: inline-flex;
++  align-items: baseline;
++  gap: 4px;
++}
++
++/* ── Investigator Sheet (.m3-sheet) ───────────────────────────────────── */
++
++.m3-dossier .m3-sheet {
++  display: flex;
++  flex-direction: column;
++  gap: 10px;
++  padding: 8px;
++  background: var(--paper);
++}
++
++.m3-dossier-card {
++  display: flex;
++  gap: 10px;
++  padding: 10px;
++  background: var(--paper-light);
++  border: 1px solid var(--rule-strong);
++  box-shadow:
++    inset 0 0 0 2px var(--paper-light),
++    inset 0 0 0 3px rgba(161, 139, 87, 0.45);
++}
++
++.m3-portrait {
++  width: 56px;
++  height: 70px;
++  flex: none;
++  border: 1px solid var(--rule-strong);
++  background: var(--paper-dark);
++  overflow: hidden;
++  display: flex;
++  align-items: center;
++  justify-content: center;
++}
++
++.m3-portrait :is(img, svg) {
++  width: 100%;
++  height: 100%;
++  object-fit: cover;
++  display: block;
++}
++
++.m3-identity {
++  flex: 1;
++  min-width: 0;
++  display: flex;
++  flex-direction: column;
++  gap: 3px;
++}
++
++.m3-identity-top {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: flex-start;
++  justify-content: space-between;
++  gap: 4px 6px;
++}
++
++.m3-name {
++  font-family: var(--display);
++  font-size: 18px;
++  font-weight: 700;
++  line-height: 1.25;
++  min-width: 0;
++}
++
++.m3-subline {
++  font-size: 12px;
++  color: var(--ink-soft);
++  min-width: 0;
++}
++
++.m3-tags {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 4px 6px;
++}
++
++/* Tabs & Actions */
++.m3-tabs {
++  display: grid;
++  grid-template-columns: repeat(3, minmax(0, 1fr));
++  gap: 6px;
++  border-bottom: 1px solid var(--rule-strong);
++  padding-bottom: 8px;
++}
++
++.m3-dossier .m3-sheet button.m3-tab {
++  gap: 5px;
++  padding: 6px;
++  font-size: 13px;
++  font-weight: 600;
++  border: 1px solid var(--rule);
++  background: var(--paper-light);
++  color: var(--ink-soft);
++}
++
++.m3-dossier .m3-sheet button.m3-tab[aria-selected="true"] {
++  border-color: var(--blood);
++  background: var(--blood);
++  color: #f7efdc;
++}
++
++.m3-actions {
++  display: grid;
++  grid-auto-flow: column;
++  grid-auto-columns: minmax(0, 1fr);
++  gap: 6px;
++}
++
++.m3-dossier .m3-sheet button.m3-action-btn {
++  gap: 4px;
++  padding: 6px 4px;
++  font-size: 12px;
++  font-weight: 600;
++  white-space: nowrap;
++  border: 1px solid var(--rule-strong);
++  background: var(--paper-light);
++  box-shadow:
++    inset 0 0 0 2px var(--paper-light),
++    inset 0 0 0 3px rgba(161, 139, 87, 0.45);
++}
++
++/* Sections & Grids */
++.m3-section,
++.m3-bg-list {
++  display: flex;
++  flex-direction: column;
++  gap: 8px;
++}
++
++.m3-section-title {
++  display: flex;
++  align-items: baseline;
++  justify-content: space-between;
++  gap: 8px;
++  padding-bottom: 4px;
++  border-bottom: 1px solid var(--rule);
++}
++
++.m3-section-title h3 {
++  font-family: var(--display);
++  font-size: 14px;
++  font-weight: 700;
++  letter-spacing: 0.03em;
++}
++
++.m3-section-title small {
++  font-family: var(--typed);
++  font-size: 11px;
++  color: var(--ink-soft);
++}
++
++.m3-resources,
++.m3-stats {
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 6px;
++}
++
++.m3-derived {
++  display: grid;
++  grid-template-columns: repeat(3, minmax(0, 1fr));
++  gap: 6px;
++}
++
++.m3-dossier .m3-sheet .m3-res-card,
++.m3-dossier .m3-sheet .m3-stat-cell,
++.m3-derived-item,
++.m3-injury-bar,
++.m3-dossier .m3-sheet .m3-skill-row,
++.m3-bg-row {
++  background: var(--paper-light);
++  border: 1px solid var(--rule);
++}
++
++.m3-dossier .m3-sheet .m3-res-card,
++.m3-dossier .m3-sheet .m3-stat-cell {
++  display: flex;
++  flex-direction: column;
++  align-items: flex-start;
++  justify-content: center;
++  gap: 2px;
++  min-height: 54px;
++  padding: 6px 8px;
++  text-align: left;
++}
++
++.m3-dossier .m3-sheet button:is(.m3-res-card, .m3-stat-cell, .m3-skill-row) {
++  border-color: var(--rule-strong);
++}
++
++.m3-res-label {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  width: 100%;
++  font-size: 11px;
++  font-weight: 600;
++  color: var(--ink-soft);
++}
++
++.m3-res-val {
++  font-family: var(--typed);
++  font-size: 17px;
++  font-weight: 700;
++  font-variant-numeric: lining-nums;
++}
++
++.m3-res-val small {
++  font-size: 12px;
++  font-weight: 400;
++  color: var(--ink-soft);
++}
++
++.m3-derived-item {
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  padding: 6px;
++  text-align: center;
++}
++
++.m3-derived-item small,
++.m3-stat-tiers {
++  font-size: 11px;
++  color: var(--ink-soft);
++}
++
++.m3-derived-item b,
++.m3-stat-tiers {
++  font-family: var(--typed);
++}
++
++.m3-derived-item b {
++  font-size: 14px;
++}
++
++.m3-injury-bar {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  justify-content: space-between;
++  gap: 6px;
++  padding: 6px 8px;
++  font-size: 12px;
++}
++
++.m3-stat-head {
++  display: flex;
++  align-items: baseline;
++  justify-content: space-between;
++  width: 100%;
++  gap: 4px;
++  font-size: 12px;
++  color: var(--ink-soft);
++}
++
++.m3-stat-head strong {
++  font-family: var(--typed);
++  font-size: 16px;
++  color: var(--ink);
++}
++
++.m3-stat-note {
++  font-size: 11px;
++  color: var(--brass-ink);
++  line-height: 1.3;
++}
++
++/* Skills Search & List */
++.m3-dossier .m3-sheet label.m3-search {
++  display: flex;
++  flex-direction: row;
++  align-items: center;
++  gap: 8px;
++  margin: 0;
++  min-height: 44px;
++  padding: 0 10px;
++  background: var(--paper-light);
++  border: 1px solid var(--rule-strong);
++  color: var(--ink-soft);
++}
++
++.m3-dossier .m3-sheet label.m3-search input {
++  flex: 1;
++  min-width: 0;
++  min-height: 42px;
++  border: 0;
++  padding: 0;
++  margin: 0;
++  background: transparent;
++  color: var(--ink);
++  font-family: inherit;
++  font-size: 16px;
++  box-shadow: none;
++}
++
++.m3-skill-list {
++  display: flex;
++  flex-direction: column;
++  gap: 6px;
++}
++
++.m3-dossier .m3-sheet .m3-skill-row {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 8px;
++  width: 100%;
++  min-height: 44px;
++  padding: 6px 8px;
++  text-align: left;
++}
++
++.m3-skill-main {
++  flex: 1;
++  min-width: 0;
++}
++
++.m3-skill-title {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: 4px 6px;
++  min-width: 0;
++  font-size: 13px;
++  font-weight: 600;
++}
++
++.m3-skill-spec {
++  font-weight: 400;
++  color: var(--ink-soft);
++  min-width: 0;
++}
++
++.m3-skill-values {
++  flex-shrink: 0;
++  display: flex;
++  flex-direction: column;
++  align-items: flex-end;
++  font-family: var(--typed);
++  font-variant-numeric: lining-nums;
++}
++
++.m3-skill-values b {
++  font-size: 15px;
++}
++
++.m3-skill-values small {
++  font-size: 11px;
++  color: var(--ink-soft);
++}
++
++/* Background */
++.m3-bg-row {
++  padding: 8px;
++  display: flex;
++  flex-direction: column;
++  gap: 4px;
++}
++
++.m3-bg-row header {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  justify-content: space-between;
++  gap: 6px;
++  font-size: 12px;
++  font-weight: 600;
++  color: var(--ink-soft);
++}
++
++.m3-bg-row p {
++  font-size: 13px;
++  white-space: pre-wrap;
++}
++
++/* Interactive Hover / Active States */
++.m3-dossier .m3-roster button.m3-roster-item:hover:not(:disabled),
++.m3-dossier .m3-sheet button:is(.m3-res-card, .m3-stat-cell, .m3-skill-row):hover:not(:disabled) {
++  border-color: var(--blood);
++  background: var(--control-hover, var(--paper));
++  color: var(--ink);
++}
++
++.m3-dossier .m3-sheet button.m3-tab:hover:not(:disabled):not([aria-selected="true"]) {
++  border-color: var(--rule-strong);
++  background: var(--control-hover, var(--paper));
++  color: var(--ink);
++}
++
++.m3-dossier .m3-sheet button.m3-action-btn:hover:not(:disabled) {
++  border-color: var(--blood);
++  background: var(--control-hover, var(--paper));
++  color: var(--blood-ink);
++}
++
++.m3-dossier :is(.m3-sheet, .m3-roster) button:active:not(:disabled) {
++  opacity: 0.85;
++}
+diff --git a/apps/web/src/mobile/mobile.css b/apps/web/src/mobile/mobile.css
+new file mode 100644
+index 0000000..ac22c05
+--- /dev/null
++++ b/apps/web/src/mobile/mobile.css
+@@ -0,0 +1,362 @@
++/* Confine the mobile palette to this entry: lazy CSS stays loaded after switching views. */
++.mob-app {
++  --page: #f3f6f2;
++  --panel: white;
++  --ink: #152d29;
++  --quiet: #506863;
++  --line: #d7e3dc;
++  --accent: #096553;
++  --on-accent: white;
++  --danger: #a72034;
++  --tint: #e1eee8;
++  --os-ink: var(--ink);
++  --os-paper: var(--page);
++  --os-navy: var(--accent);
++  --red: var(--accent);
++  --os-muted: var(--quiet);
++  background: var(--page);
++  color: var(--ink);
++  font:
++    15px/1.5 system-ui,
++    "Microsoft YaHei",
++    sans-serif;
++  color-scheme: light;
++  overflow-wrap: anywhere;
++  -webkit-tap-highlight-color: transparent;
++}
++.mob-app[data-mode="dark"] {
++  --page: #101919;
++  --panel: #192525;
++  --ink: #eff4ed;
++  --quiet: #abc0ba;
++  --line: #30413f;
++  --accent: #a1e2cd;
++  --on-accent: #10201e;
++  --tint: #213633;
++  --danger: #ffabb3;
++  color-scheme: dark;
++}
++.mob-shell {
++  max-width: 560px;
++  min-height: 100vh;
++  min-height: 100dvh;
++  margin: auto;
++  display: flex;
++  flex-direction: column;
++  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
++}
++.mob-app a,
++.mob-app button {
++  color: inherit;
++  font: inherit;
++  text-decoration: none;
++  min-height: 44px;
++  display: inline-flex;
++  align-items: center;
++  gap: 7px;
++  cursor: pointer;
++  touch-action: manipulation;
++}
++.mob-app button {
++  min-width: 44px;
++  background: none;
++  border: 0;
++  padding: 0;
++  justify-content: center;
++}
++.mob-app svg {
++  flex: none;
++}
++.mob-app button:disabled {
++  opacity: 0.55;
++  cursor: wait;
++}
++.mob-app :is(button, a):active {
++  opacity: 0.7;
++}
++.mob-app :focus-visible {
++  outline: 2px solid var(--accent);
++  outline-offset: 1px;
++}
++.mob-app :is(h1, h2, p) {
++  margin: 0;
++}
++.mob-app p {
++  color: var(--quiet);
++  padding: 6px 0;
++}
++.mob-app [role="alert"],
++.mob-app .os-form-panel .os-auth-error {
++  color: var(--danger);
++}
++.mob-header,
++.mob-nav,
++.mob-heading,
++.mob-summary,
++.mob-search {
++  display: flex;
++  align-items: center;
++}
++.mob-header {
++  padding: 8px 10px 8px 18px;
++  min-height: 64px;
++}
++.mob-header .mob-brand {
++  font-size: 22px;
++  letter-spacing: -0.7px;
++  font-weight: 750;
++  margin-right: auto;
++}
++.mob-header .mob-brand img {
++  object-fit: contain;
++}
++.mob-link svg:first-child {
++  color: var(--accent);
++}
++.mob-app .mob-directory {
++  padding: 4px 18px 24px;
++  flex: 1;
++}
++.mob-nav {
++  position: sticky;
++  bottom: 0;
++  z-index: 1;
++  background: var(--page);
++  border-top: 1px solid var(--line);
++  padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
++}
++.mob-nav a {
++  flex: 1;
++  flex-direction: column;
++  color: var(--quiet);
++  gap: 3px;
++  font-size: 12px;
++  justify-content: center;
++  min-height: 50px;
++}
++.mob-nav a.active {
++  color: var(--accent);
++  font-weight: 700;
++}
++.mob-nav a.active svg {
++  fill: var(--tint);
++}
++.mob-hero {
++  min-height: 230px;
++  min-height: clamp(206px, 32dvh, 300px);
++  border-radius: 22px;
++  background-size: cover;
++  background-position: 60% 42%;
++  background-color: #10201e;
++  display: flex;
++  flex-direction: column;
++  align-items: flex-start;
++  justify-content: space-between;
++  padding: 18px 20px;
++  color: white;
++  margin-bottom: 15px;
++}
++.mob-hero span,
++.mob-hero h1,
++.mob-row strong {
++  display: -webkit-box;
++  -webkit-box-orient: vertical;
++  -webkit-line-clamp: 2;
++  overflow: hidden;
++  max-width: 100%;
++}
++.mob-hero span {
++  font-size: 12px;
++  background: #081615cf;
++  border: 1px solid #ffffff38;
++  padding: 4px 11px;
++  border-radius: 16px;
++}
++.mob-hero h1 {
++  font:
++    700 clamp(24px, 7vw, 34px)/1.35 "Songti SC",
++    serif;
++  margin: auto 0 13px;
++  padding-top: 10px;
++  letter-spacing: 0.04em;
++  text-shadow: 0 1px 6px #001310;
++}
++.mob-hero a {
++  background: #a1e2cd;
++  color: #10201e;
++  padding: 0 16px;
++  font-weight: 700;
++  border-radius: 13px;
++  gap: 16px;
++}
++.mob-heading,
++.mob-summary {
++  justify-content: space-between;
++  gap: 10px;
++}
++.mob-heading h2 {
++  font-size: 19px;
++}
++.mob-summary {
++  color: var(--quiet);
++  font-size: 13px;
++}
++.mob-summary a {
++  color: var(--accent);
++}
++.mob-app .mob-row,
++.mob-app .mob-link {
++  display: flex;
++  width: 100%;
++  align-items: center;
++  justify-content: flex-start;
++  text-align: left;
++  gap: 13px;
++  padding: 12px 0;
++  border-bottom: 1px solid var(--line);
++}
++.mob-row img {
++  width: 64px;
++  height: 54px;
++  border-radius: 11px;
++  object-fit: cover;
++  object-position: 75% 50%;
++}
++.mob-row strong {
++  font-size: 16px;
++}
++.mob-row small {
++  color: var(--quiet);
++  display: block;
++  margin-top: 4px;
++}
++.mob-row svg,
++.mob-link svg:last-child:not(:first-child) {
++  margin-left: auto;
++  color: var(--quiet);
++  width: 18px;
++}
++.mob-app .mob-link {
++  min-height: 62px;
++}
++.mob-row[aria-disabled="true"] {
++  color: var(--quiet);
++}
++.mob-search {
++  gap: 10px;
++  background: var(--panel);
++  border: 1px solid var(--line);
++  border-radius: 14px;
++  padding: 0 12px;
++  margin: 12px 0;
++  color: var(--quiet);
++}
++.mob-search input {
++  font: inherit;
++  font-size: 16px;
++  color: var(--ink);
++  width: 100%;
++  min-width: 0;
++  height: 46px;
++  background: transparent;
++  border: 0;
++}
++.mob-app .os-account-main {
++  display: block;
++  flex: 1;
++  padding: 0 20px 8px;
++}
++.mob-app .os-form-panel .auth-form-wrap h1 {
++  background:
++    linear-gradient(75deg, #07191aee, transparent 90%),
++    url("./art/bell.svg") 50% 42% / cover;
++  display: flex;
++  align-items: flex-end;
++  min-height: 108px;
++  min-height: clamp(94px, 16dvh, 166px);
++  border-radius: 18px;
++  font-size: 26px;
++  color: white;
++  letter-spacing: 0.03em;
++  padding: 16px;
++  margin-bottom: 8px;
++}
++.mob-app .os-form-panel form {
++  margin-top: 12px;
++}
++.mob-app .os-form-panel form > label {
++  margin-bottom: 12px;
++  font:
++    600 14px/1.5 system-ui,
++    sans-serif;
++}
++.mob-app .os-form-panel form > label input {
++  border-radius: 12px;
++  background: var(--panel);
++  border: 1px solid var(--line);
++  font:
++    400 16px/1.4 system-ui,
++    sans-serif;
++  scroll-margin: 18px;
++}
++.mob-app .auth-login-options {
++  gap: 4px;
++  margin-bottom: 12px;
++}
++.mob-app .auth-login-options fieldset {
++  min-width: 0;
++  row-gap: 0;
++}
++.mob-app .auth-login-options fieldset label {
++  min-height: 44px;
++}
++.mob-app .os-form-panel .auth-cookie-consent {
++  border: 0;
++  background: var(--tint);
++  border-radius: 12px;
++  padding: 10px 12px;
++  gap: 4px;
++}
++.mob-app .os-form-panel .button:not(.primary) {
++  min-height: 44px;
++  border-radius: 10px;
++  border-color: var(--accent);
++  font-family: inherit;
++}
++.mob-app .os-form-panel .os-enter {
++  background: var(--accent);
++  color: var(--on-accent);
++  border-radius: 13px;
++  width: 100%;
++  min-height: 48px;
++  font-weight: 700;
++}
++.mob-app .os-form-panel .auth-switch {
++  margin-top: 8px;
++  row-gap: 0;
++}
++.mob-app .os-form-panel .auth-switch .gm-link {
++  width: auto;
++  margin-left: auto;
++}
++.mob-app .mob-desktop {
++  align-self: center;
++  color: var(--quiet);
++  font-size: 14px;
++  margin-bottom: calc(8px + env(safe-area-inset-bottom));
++}
++@media (max-height: 480px) {
++  .mob-app .os-form-panel .auth-form-wrap h1 {
++    min-height: 56px;
++    padding: 10px 16px;
++    font-size: 21px;
++  }
++  .mob-header {
++    min-height: 48px;
++    padding-block: 2px;
++  }
++  .mob-nav a {
++    flex-direction: row;
++    min-height: 44px;
++  }
++}
+diff --git a/apps/web/src/mobile/room.css b/apps/web/src/mobile/room.css
+new file mode 100644
+index 0000000..408477b
+--- /dev/null
++++ b/apps/web/src/mobile/room.css
+@@ -0,0 +1,341 @@
++/* The same room DOM stays mounted in both layouts. Hide the surrounding
++   workspace, but keep module dialogs above the conversation. */
++body.m2-active {
++  overflow: hidden;
++}
++body.m2-active :is(.abyss-app, .field-workspace, .platform-app) {
++  visibility: hidden;
++}
++body.m2-active :is(.m2-room, .abyss-overlay, .modal-backdrop, .platform-modal-backdrop) {
++  visibility: visible;
++}
++body.m2-active .m2-room {
++  position: fixed;
++  z-index: 65;
++  inset: var(--m2-top, 0px) 0 auto;
++  margin: 0 auto;
++  height: var(--m2-height, 100vh);
++  min-height: 0;
++  max-height: none;
++  width: 100%;
++  max-width: 760px;
++  min-width: 0;
++  display: flex;
++  flex-direction: column;
++  gap: 0;
++  overflow: hidden;
++  box-sizing: border-box;
++  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
++    env(safe-area-inset-left);
++  background: var(--p-surface, var(--paper-light, #fff));
++  border: 0;
++  border-radius: 0;
++  --bar: #132a28;
++  --highlight: #a1e2cd;
++}
++body.m2-active .m2-room.chat-main {
++  --bar: #291919;
++  --highlight: #ffa082;
++}
++body.m2-active .m2-room.m2-generic {
++  --bar: #1c1b32;
++  --highlight: #ebce8d;
++}
++body.m2-active .m2-room .m2-bar {
++  display: flex;
++  align-items: center;
++  flex: none;
++  min-height: 54px;
++  padding: 3px 4px;
++  gap: 0;
++  background: var(--bar);
++  color: #fff;
++  font:
++    15px/1.35 system-ui,
++    sans-serif;
++}
++body.m2-active .m2-room .m2-bar :is(a, button) {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  min-height: 44px;
++  min-width: 44px;
++  padding: 4px;
++  flex: none;
++  text-decoration: none;
++  border: 0;
++  box-shadow: none;
++  background: none;
++  color: var(--highlight);
++  font:
++    600 14px/1.2 system-ui,
++    sans-serif;
++}
++.m2-title {
++  flex: 1;
++  min-width: 0;
++  text-align: center;
++}
++.m2-bar .m2-title :is(strong, small) {
++  display: block;
++  white-space: nowrap;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  color: inherit;
++}
++.m2-bar .m2-title small {
++  font:
++    12px/1.4 system-ui,
++    sans-serif;
++  color: var(--highlight);
++}
++body button.m2-open {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 6px;
++  min-height: 44px;
++  padding: 6px 12px;
++  cursor: pointer;
++}
++@media (min-width: 901px) and (pointer: fine) {
++  body button.m2-open {
++    display: none;
++  }
++}
++body.m2-active .m2-room :is(button, .abyss-image-button, .sc-target select) {
++  min-height: 44px;
++  touch-action: manipulation;
++}
++body.m2-active .m2-room :is(input, textarea, select) {
++  font-size: 16px;
++  min-width: 0;
++}
++body.m2-active .m2-room [data-m2-feed] {
++  flex: 1 1 0;
++  min-width: 0;
++  min-height: 0;
++  padding: 12px;
++  overflow: auto;
++  overscroll-behavior: contain;
++  overflow-wrap: anywhere;
++  scroll-padding-block: 8px;
++}
++body.m2-active .m2-room .sc-tabs {
++  margin: 0;
++  padding: 3px 6px;
++  overflow-x: auto;
++  flex-wrap: nowrap;
++}
++body.m2-active .m2-room .sc-target {
++  flex-direction: row;
++  max-width: 100%;
++  align-items: center;
++  margin: 0;
++}
++body.m2-active .m2-room .sc-target select {
++  max-width: min(190px, 54vw);
++  padding: 4px 8px;
++}
++body.m2-active
++  .m2-room
++  :is(.abyss-error, .p-alert, .chat-notice, .connection-notice, .px-cmd-reply, .px-cmd-help-bar) {
++  max-height: 22vh;
++  overflow: auto;
++  flex: none;
++  margin: 0;
++}
++body.m2-active .m2-room :is(.abyss-composer, .composer-wrap, .p-chat-compose) {
++  padding: 6px 8px;
++  flex: none;
++  max-height: 55%;
++  overflow: auto;
++}
++body.m2-active .m2-room :is(.abyss-composer > div:last-child, .composer) {
++  display: flex;
++  flex-direction: row;
++  gap: 6px;
++  align-items: stretch;
++}
++body.m2-active .m2-room :is(.abyss-composer, .composer) textarea {
++  min-height: 46px;
++  height: 46px;
++  max-height: 90px;
++  padding: 9px;
++  flex: 1;
++  width: 0;
++  resize: none;
++}
++body.m2-active .m2-room :is(.abyss-composer > div:last-child, .composer) button {
++  width: auto;
++  min-width: 46px;
++  padding: 6px 10px;
++  flex: none;
++}
++body.m2-active .m2-room :is(.abyss-composer-tools, .composer-tools, .m2-targets) {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  flex-wrap: wrap;
++  gap: 4px;
++  margin: 0 0 4px;
++}
++body.m2-active .m2-room .m2-targets:empty {
++  display: none;
++}
++body.m2-active .m2-room .m2-targets > button {
++  flex: 1;
++  max-width: 100%;
++  overflow-wrap: anywhere;
++}
++body.m2-active .m2-room :is(.abyss-composer-tools, .m2-targets) :is(button, .abyss-image-button) {
++  padding: 5px 7px;
++  gap: 4px;
++  font-size: 13px;
++  justify-content: center;
++  white-space: normal;
++}
++body.m2-active .m2-room .abyss-presentation-picker {
++  width: 100%;
++  gap: 3px;
++  max-height: 120px;
++  overflow: auto;
++}
++body.m2-active .m2-room .abyss-presentation-picker select {
++  max-width: 100%;
++}
++body.m2-active .m2-room.abyss-chat::after,
++body.m2-active .m2-room.abyss-chat > header,
++body.m2-active .m2-room .composer-hint,
++body.m2-active .m2-room .chat-toolbar > button {
++  display: none;
++}
++body.m2-active .m2-room .chat-toolbar {
++  display: flex;
++  padding: 0 10px;
++  flex: none;
++  min-height: 0;
++}
++body.m2-active .m2-room .chat-toolbar .tabs {
++  display: flex;
++  justify-content: space-evenly;
++  width: 100%;
++}
++body.m2-active .m2-room :is(.p-msg-head, .abyss-message-author) {
++  flex-wrap: wrap;
++  gap: 4px 8px;
++}
++body.m2-active .m2-room .abyss-message:is(.text, .image) {
++  display: grid;
++  grid-template-columns: minmax(0, 1fr) auto;
++  align-items: center;
++  margin-bottom: 12px;
++}
++body.m2-active .m2-room .abyss-message > :is(p, a) {
++  grid-column: 1 / -1;
++}
++body.m2-active .m2-room .abyss-message .abyss-retract {
++  margin: 0 0 0 6px;
++  min-width: 44px;
++  padding: 4px;
++  background: #181a19cc;
++  color: #e3d8ba;
++  border: 0;
++}
++body.m2-active .m2-room .abyss-message .abyss-message-author {
++  margin: 0;
++  gap: 2px 6px;
++}
++body.m2-active .m2-room .p-chat-box {
++  height: auto;
++  min-height: 0;
++  flex: 1;
++  border-radius: 0;
++  display: flex;
++  flex-direction: column;
++}
++body.m2-active .m2-room .p-chat-box > details {
++  flex: none;
++  max-height: 24%;
++  overflow: auto;
++}
++body.m2-active .m2-room .p-dice-faces > span {
++  max-width: 100%;
++  flex-wrap: wrap;
++}
++body.m2-active .m2-room .p-chat-compose {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 5px;
++  align-items: center;
++  flex-direction: row;
++}
++body.m2-active .m2-room .p-chat-compose > :is(.sc-target, strong) {
++  flex: 0 0 100%;
++  font-size: 13px;
++}
++body.m2-active .m2-room .p-chat-compose .p-input {
++  flex: 1;
++  width: 0;
++  min-height: 44px;
++  padding-inline: 8px;
++}
++body.m2-active .m2-room .p-chat-compose .p-btn {
++  padding: 6px;
++  flex: none;
++  width: auto;
++}
++body.m2-active .m2-room .m2-rolls {
++  flex: 1;
++  overflow: auto;
++  padding: 10px;
++  overscroll-behavior: contain;
++}
++.m2-room .m2-rolls > * {
++  flex: none;
++  min-width: 0;
++  overflow-wrap: anywhere;
++}
++.m2-room .m2-faces {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 5px;
++  margin: 6px 0 12px;
++}
++.m2-room .m2-faces .p-btn {
++  min-width: 44px;
++  padding: 4px;
++}
++.m2-room .m2-faces [aria-pressed="true"] {
++  outline: 2px solid var(--p-accent);
++  outline-offset: -3px;
++}
++.m2-room .m2-expression {
++  grid-template-columns: minmax(0, 1fr) !important;
++  margin-bottom: 12px;
++}
++.m2-room .m2-expression > * {
++  min-height: 44px;
++  width: 100%;
++}
++body.m2-active .abyss-overlay {
++  padding: 6px;
++  align-items: flex-end;
++}
++body.m2-active .abyss-overlay .abyss-modal {
++  max-height: 94vh;
++  max-height: 94dvh;
++  max-width: 100%;
++  padding-bottom: max(14px, env(safe-area-inset-bottom));
++}
++body.m2-active .abyss-overlay .abyss-modal :is(button, select) {
++  min-height: 44px;
++}
++body.m2-active .abyss-overlay .abyss-modal :is(input, textarea, select) {
++  font-size: 16px;
++}
++@media (max-width: 380px) {
++  body.m2-active .m2-room .abyss-composer-tools > :is(button, label) > svg {
++    display: none;
++  }
++}
+diff --git a/apps/web/src/mobile/roomMode.ts b/apps/web/src/mobile/roomMode.ts
+new file mode 100644
+index 0000000..df42ea9
+--- /dev/null
++++ b/apps/web/src/mobile/roomMode.ts
+@@ -0,0 +1,30 @@
++import { useState } from "react";
++
++const key = "agencyos.mobile.room";
++
++// A tab-level layout choice only. Never store the room, channel or draft here.
++export function preferMobileRoom(enabled: boolean) {
++  try {
++    if (enabled) sessionStorage.setItem(key, "1");
++    else sessionStorage.removeItem(key);
++  } catch {
++    // Manual switching still works in the current room.
++  }
++}
++
++export function useMobileRoom() {
++  const [mobile, setMobile] = useState(() => {
++    try {
++      return sessionStorage.getItem(key) === "1";
++    } catch {
++      return false;
++    }
++  });
++  return {
++    mobile,
++    toggle() {
++      preferMobileRoom(!mobile);
++      setMobile(!mobile);
++    },
++  };
++}
+diff --git a/apps/web/src/mobile/tactical-mobile.css b/apps/web/src/mobile/tactical-mobile.css
+new file mode 100644
+index 0000000..6d1951d
+--- /dev/null
++++ b/apps/web/src/mobile/tactical-mobile.css
+@@ -0,0 +1,141 @@
++/* The board lives in TableTools; TacticalRoom portals its own frame to the body. */
++
++body.m2-active .table-tools[data-tools-module="coc7"] .cb-drawer {
++  overscroll-behavior: contain;
++  padding-bottom: env(safe-area-inset-bottom, 0px);
++}
++
++body.m2-active .table-tools[data-tools-module="coc7"] .cb-overlay {
++  align-items: flex-start;
++  overflow-y: auto;
++  padding: 12px;
++}
++
++body.m2-active .table-tools[data-tools-module="coc7"] .cb-modal,
++body.m2-active .tw-investigation .tm-editor-dialog,
++body.m2-active .tw-investigation .tm-design {
++  max-height: 90vh;
++  overflow-y: auto;
++  overscroll-behavior: contain;
++}
++
++body.m2-active .tw-investigation .tm-menu {
++  max-height: calc(100vh - 16px);
++  overflow-y: auto;
++}
++
++body.m2-active .tw-investigation .tw-piece-drawer:not([hidden]) {
++  max-height: min(344px, 60vh);
++  overflow-y: auto;
++  overscroll-behavior: contain;
++}
++
++@media (pointer: coarse) {
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-head-actions button,
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-tool,
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-zoom,
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-width,
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-modal .p-actions button,
++  body.m2-active .tm.tw.tw-investigation :is(.tw-top, .tm-editor-dialog, .tm-menu) button {
++    min-width: 44px;
++    min-height: 44px;
++    touch-action: manipulation;
++  }
++
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-swatch {
++    width: 32px;
++    height: 32px;
++    flex-shrink: 0;
++    touch-action: manipulation;
++  }
++
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-selbar button,
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-notice button {
++    min-width: 38px;
++    min-height: 38px;
++    touch-action: manipulation;
++  }
++
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-modal input,
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-modal textarea,
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-modal select,
++  body.m2-active .tw-investigation :is(input, textarea, select) {
++    font-size: 16px;
++  }
++
++  body.m2-active .tw-investigation .tw-panel {
++    -webkit-overflow-scrolling: touch;
++    overscroll-behavior: contain;
++    padding-bottom: env(safe-area-inset-bottom, 12px);
++  }
++}
++
++@media (max-width: 760px), (max-height: 500px) {
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-head {
++    flex-wrap: wrap;
++    padding: 6px 10px;
++  }
++
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-toolbar {
++    flex-wrap: nowrap;
++    overflow-x: auto;
++    overscroll-behavior-x: contain;
++    -webkit-overflow-scrolling: touch;
++  }
++
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-tool,
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-zoom,
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-width {
++    flex-shrink: 0;
++  }
++
++  body.m2-active .table-tools[data-tools-module="coc7"] .cb-selbar {
++    max-width: calc(100% - 20px);
++    flex-wrap: wrap;
++  }
++
++  body.m2-active .tw-investigation .tw-top {
++    overflow-x: auto;
++    overscroll-behavior-x: contain;
++    -webkit-overflow-scrolling: touch;
++  }
++
++  body.m2-active .tw-investigation .tw-top button {
++    flex-shrink: 0;
++  }
++  body.m2-active .tw-investigation .tw-top button:last-child {
++    position: sticky;
++    right: 0;
++    background: var(--char-soft);
++    color: #f3ecd9;
++  }
++}
++
++@media (max-width: 600px) {
++  body.m2-active
++    .tw-investigation.drawer
++    .tw-top
++    :is(strong, button span, button[title="独立窗口"], button[title="悬浮小窗"]) {
++    display: none;
++  }
++  body.m2-active .tw-investigation.drawer .tw-top select {
++    min-width: 0;
++    flex: 1;
++  }
++  body.m2-active .tw-investigation.drawer .tw-top {
++    padding-block: 4px;
++  }
++}
++@supports not (height: 1dvh) {
++  @media (max-width: 760px) {
++    body.m2-active .tw-investigation .tw-body:not([data-hide="true"]) {
++      grid-template-rows: minmax(0, 1fr) 32vh;
++    }
++  }
++}
++@media (min-width: 480px) and (max-height: 500px) {
++  body.m2-active .tm.tw.tw-investigation .tw-top button {
++    min-height: 34px;
++    min-width: 40px;
++  }
++}
+diff --git a/apps/web/src/platform/ContinueRoom.tsx b/apps/web/src/platform/ContinueRoom.tsx
+index d05a9da..dfa7aa0 100644
+--- a/apps/web/src/platform/ContinueRoom.tsx
++++ b/apps/web/src/platform/ContinueRoom.tsx
+@@ -7,16 +7,13 @@ import { usePlatform } from "./PlatformProvider";
+ import { recentRoomKey, resolveRecentRoom, type ResumeTarget } from "./recent-room";
+ import { readRecentRoom } from "./useRememberRoom";
+ 
+-export function ContinueRoom({
+-  userId,
+-  sessionGen,
+-  refreshVersion,
+-}: {
++type ResumeProps = {
+   userId: string;
+   sessionGen: number;
+   refreshVersion: number;
+-}) {
+-  const { moduleById } = usePlatform();
++};
++
++export function useResumeTarget({ userId, sessionGen, refreshVersion }: ResumeProps) {
+   const [target, setTarget] = useState<ResumeTarget | null>(null);
+ 
+   useEffect(() => {
+@@ -61,7 +58,13 @@ export function ContinueRoom({
+     };
+   }, [refreshVersion, sessionGen, userId]);
+ 
+-  if (!target || !isCurrentSession(sessionGen)) return null;
++  return isCurrentSession(sessionGen) ? target : null;
++}
++
++export function ContinueRoom(props: ResumeProps) {
++  const { moduleById } = usePlatform();
++  const target = useResumeTarget(props);
++  if (!target) return null;
+   const module = moduleById(target.moduleId);
+   return (
+     <ModuleCardSurface
+diff --git a/apps/web/src/platform/PlatformShell.tsx b/apps/web/src/platform/PlatformShell.tsx
+index 701efc7..068cdca 100644
+--- a/apps/web/src/platform/PlatformShell.tsx
++++ b/apps/web/src/platform/PlatformShell.tsx
+@@ -14,6 +14,7 @@ import {
+   Moon,
+   PersonStanding,
+   Settings,
++  Smartphone,
+   Sun,
+   X,
+ } from "lucide-react";
+@@ -154,6 +155,10 @@ export function PlatformShell() {
+             <Boxes size={18} />
+             模块大厅
+           </NavLink>
++          <NavLink to="/mobile" className="mobile-entry">
++            <Smartphone size={18} />
++            手机版
++          </NavLink>
+           <a href="/studio-lab.html">
+             <BookOpen size={18} />
+             剧本工作室
+diff --git a/apps/web/src/platform/TableRoom.tsx b/apps/web/src/platform/TableRoom.tsx
+index 95fdf39..8fd3d0f 100644
+--- a/apps/web/src/platform/TableRoom.tsx
++++ b/apps/web/src/platform/TableRoom.tsx
+@@ -51,6 +51,8 @@ import {
+ } from "./api";
+ import { canResumeGenericTable } from "./recent-room";
+ import { useRememberRoom } from "./useRememberRoom";
++import { FocusChat, RoomBar } from "../mobile/RoomBar";
++import { useMobileRoom } from "../mobile/roomMode";
+ import { SessionBreak } from "./SessionBreak";
+ import { tableClosing } from "./tableClosing";
+ import { DiceRollCard } from "./DiceRollCard";
+@@ -117,6 +119,7 @@ export function TableRoom() {
+ }
+ 
+ function SessionTable({ tableId }: { tableId?: string }) {
++  const { mobile, toggle } = useMobileRoom();
+   const { user, sessionGen, refreshMe } = useAuth();
+   const { moduleById, hasCapability } = usePlatform();
+ 
+@@ -1105,6 +1108,7 @@ function SessionTable({ tableId }: { tableId?: string }) {
+   }
+ 
+   const activeTable = table;
++  const focused = mobile && table.access.viewer && (tab === "chat" || tab === "rolls");
+   const canJoin =
+     activeTable.status === "recruiting" && !activeTable.access.host && !activeTable.access.member;
+   const canLeave = activeTable.status === "recruiting" && activeTable.access.member;
+@@ -1146,6 +1150,14 @@ function SessionTable({ tableId }: { tableId?: string }) {
+     <div>
+       <div className="p-head">
+         <div>
++          {!mobile && table.access.viewer && (hasChat || tabs.rolls) && (
++            <FocusChat
++              open={() => {
++                setTab(hasChat ? "chat" : "rolls");
++                toggle();
++              }}
++            />
++          )}
+           <div style={{ marginBottom: 6 }}>
+             <Link
+               className="p-btn ghost small"
+@@ -1461,7 +1473,27 @@ function SessionTable({ tableId }: { tableId?: string }) {
+         className="p-table-layout"
+         style={wideTab ? { gridTemplateColumns: "minmax(0, 1fr)" } : undefined}
+       >
+-        <div>
++        <div className={focused ? "m2-room m2-generic" : undefined}>
++          {focused && (
++            <>
++              <RoomBar
++                title={table.title}
++                detail={`${module?.name ?? "通用桌"} · ${isObserver ? "旁观只读" : table.status === "ended" ? "已结束" : table.status === "recruiting" ? "招募中" : "进行中"}`}
++                close={toggle}
++              >
++                {hasChat && (
++                  <button type="button" onClick={() => setTab(tab === "chat" ? "rolls" : "chat")}>
++                    {tab === "chat" ? "骰子" : "聊天"}
++                  </button>
++                )}
++              </RoomBar>
++              {(actionError || error) && (
++                <div role="alert" className="p-alert error">
++                  {actionError || error}
++                </div>
++              )}
++            </>
++          )}
+           {!table.access.viewer ? (
+             <div className="p-empty">
+               <h3>加入后可查看桌内内容</h3>
+@@ -1474,7 +1506,7 @@ function SessionTable({ tableId }: { tableId?: string }) {
+                   {hasBoard ? "点击右侧「线索板」开始协作。" : "本桌没有启用桌内工具。"}
+                 </div>
+               )}
+-              {tab && (
++              {tab && !focused && (
+                 <div className="p-tabs" role="tablist">
+                   {tabs.chat && (
+                     <button
+@@ -1563,6 +1595,7 @@ function SessionTable({ tableId }: { tableId?: string }) {
+                     )}
+                   <div
+                     className="p-chat-stream"
++                    data-m2-feed=""
+                     ref={streamRef}
+                     onScroll={({ currentTarget: el }) => {
+                       atNewest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+@@ -1687,6 +1720,8 @@ function SessionTable({ tableId }: { tableId?: string }) {
+                       )}
+                       <input
+                         className="p-input"
++                        aria-label="桌内消息"
++                        enterKeyHint="send"
+                         value={chatText}
+                         onChange={(e) => setChatText(e.target.value)}
+                         maxLength={2000}
+@@ -1724,18 +1759,38 @@ function SessionTable({ tableId }: { tableId?: string }) {
+               )}
+ 
+               {tab === "rolls" && (
+-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
++                <div
++                  className="m2-rolls"
++                  style={{ display: "flex", flexDirection: "column", gap: 12 }}
++                >
+                   {canFreeRoll && (
+                     <form className="p-card" onSubmit={handleFreeRoll}>
+                       <div className="p-card-head">
+                         <h3>自由骰</h3>
+                         <span className="p-badge">平台只返回骰面与总和</span>
+                       </div>
++                      {focused && (
++                        <div className="m2-faces" aria-label="快捷骰式">
++                          {[4, 6, 8, 10, 12, 20, 100].map((n) => (
++                            <button
++                              type="button"
++                              key={n}
++                              className="p-btn small"
++                              aria-pressed={diceExpr === `1d${n}`}
++                              onClick={() => setDiceExpr(`1d${n}`)}
++                            >
++                              D{n}
++                            </button>
++                          ))}
++                        </div>
++                      )}
+                       <div
++                        className="m2-expression"
+                         style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 10 }}
+                       >
+                         <input
+                           className="p-input"
++                          aria-label="骰式"
+                           value={diceExpr}
+                           onChange={(e) => setDiceExpr(e.target.value)}
+                           placeholder="如 1d20、2d20kh1+3"
+@@ -1751,6 +1806,7 @@ function SessionTable({ tableId }: { tableId?: string }) {
+                         />
+                         <select
+                           className="p-select"
++                          aria-label="骰子可见范围"
+                           value={diceVis}
+                           onChange={(e) => setDiceVis(e.target.value as DiceVisibility)}
+                         >
+diff --git a/apps/web/src/platform/TableTools.tsx b/apps/web/src/platform/TableTools.tsx
+index b99fe5a..1e79942 100644
+--- a/apps/web/src/platform/TableTools.tsx
++++ b/apps/web/src/platform/TableTools.tsx
+@@ -24,7 +24,9 @@ export function TableTools({
+   table,
+   request,
+   chat,
++  drawerTarget,
+ }: {
++  drawerTarget?: HTMLElement | null;
+   table?: TacticalTable;
+   request?: MapRequest;
+   /** The room's chat, for the box on the map. */
+@@ -59,6 +61,7 @@ export function TableTools({
+       {(board || tactics) && (
+         <BoardDrawer
+           key={`${tableId}:${me}:${host}:${member}`}
++          drawerTarget={drawerTarget}
+           {...{ tableId, host, member, ended, me, names, table, board, tactics, request, chat }}
+         />
+       )}
+diff --git a/apps/web/src/platform/base.css b/apps/web/src/platform/base.css
+index 23fa3a1..4096f58 100644
+--- a/apps/web/src/platform/base.css
++++ b/apps/web/src/platform/base.css
+@@ -46,6 +46,18 @@ body {
+   color: #0f172a;
+ }
+ 
++@media (min-width: 901px) and (pointer: fine) {
++  a.mobile-entry {
++    display: none !important;
++  }
++}
++.os-form-panel a.mobile-entry {
++  display: grid;
++  place-items: center;
++  min-height: 44px;
++  color: inherit;
++}
++
+ .loading {
+   display: flex;
+   flex-direction: column;
+diff --git a/apps/web/src/platform/board/BoardDrawer.tsx b/apps/web/src/platform/board/BoardDrawer.tsx
+index 686f501..e6df19b 100644
+--- a/apps/web/src/platform/board/BoardDrawer.tsx
++++ b/apps/web/src/platform/board/BoardDrawer.tsx
+@@ -1,4 +1,5 @@
+ import { lazy, Suspense, useState, useEffect } from "react";
++import { createPortal } from "react-dom";
+ import { Pin, Layers, Map as MapIcon } from "lucide-react";
+ import { tacticalPresentation } from "../tactical-map/presentation";
+ import { useFullMap } from "../tactical-map/screen";
+@@ -25,7 +26,10 @@ export default function BoardDrawer({
+   ended,
+   names,
+   chat,
++  drawerTarget,
+ }: {
++  /** A rules room may place the same triggers in its mobile toolbar. */
++  drawerTarget?: HTMLElement | null;
+   board?: boolean;
+   tactics?: boolean;
+   table?: TacticalTable;
+@@ -65,14 +69,30 @@ export default function BoardDrawer({
+     setOpen(true);
+     setOpened(true);
+   };
+-  return (
++  const triggers = (
+     <>
+       {tactics && !open && map === "closed" && (
+-        <button className="cb-drawer-tab cb-map-tab" onClick={pull} title={`拉出${name}`}>
++        <button
++          type="button"
++          className="cb-drawer-tab cb-map-tab"
++          onClick={pull}
++          title={`拉出${name}`}
++        >
+           <MapSymbol size={15} />
+           <span>{name}</span>
+         </button>
+       )}
++      {board && !open && map !== "drawer" && (
++        <button type="button" className="cb-drawer-tab" onClick={show} title="拉出线索板">
++          <Pin size={15} />
++          <span>线索板</span>
++        </button>
++      )}
++    </>
++  );
++  return (
++    <>
++      {drawerTarget ? createPortal(triggers, drawerTarget) : triggers}
+       {tactics && table && loaded && (
+         <Suspense fallback={<div className="cb-drawer-loading">正在载入{name}…</div>}>
+           <TacticalRoom
+@@ -91,12 +111,6 @@ export default function BoardDrawer({
+           />
+         </Suspense>
+       )}
+-      {board && !open && map !== "drawer" && (
+-        <button type="button" className="cb-drawer-tab" onClick={show} title="拉出线索板">
+-          <Pin size={15} />
+-          <span>线索板</span>
+-        </button>
+-      )}
+       {board && (
+         <aside
+           className={`cb-drawer ${open ? "is-open" : ""}`}
+@@ -114,11 +128,13 @@ export default function BoardDrawer({
+                 ended={ended}
+                 names={names}
+                 active={open}
++                mobile={!!drawerTarget}
++                openMap={drawerTarget && tactics && map === "closed" ? pull : undefined}
+                 onClose={() => setOpen(false)}
+               />
+             </Suspense>
+           )}
+-          {tactics && map === "closed" && (
++          {!drawerTarget && tactics && map === "closed" && (
+             <button className="cb-drawer-tab cb-map-tab" onClick={pull}>
+               <MapSymbol size={15} />
+               <span>{name}</span>
+diff --git a/apps/web/src/platform/board/ClueBoard.tsx b/apps/web/src/platform/board/ClueBoard.tsx
+index a962e35..2f02c77 100644
+--- a/apps/web/src/platform/board/ClueBoard.tsx
++++ b/apps/web/src/platform/board/ClueBoard.tsx
+@@ -12,6 +12,7 @@ import {
+   Eraser,
+   Hand,
+   LocateFixed,
++  Map as MapIcon,
+   Lock,
+   LockOpen,
+   Minus,
+@@ -192,6 +193,8 @@ export default function ClueBoard({
+   ended,
+   names,
+   active,
++  mobile = false,
++  openMap,
+   onClose,
+ }: {
+   tableId: string;
+@@ -202,6 +205,8 @@ export default function ClueBoard({
+   names: ReadonlyMap<string, string>;
+   /** The drawer is out: keys act on the board, and without a channel it looks for changes. */
+   active: boolean;
++  mobile?: boolean;
++  openMap?: () => void;
+   onClose: () => void;
+ }) {
+   const [board, setBoard] = useState<BoardState>(emptyBoard);
+@@ -211,7 +216,7 @@ export default function ClueBoard({
+   const [view, setView] = useState<View>({ cx: 0, cy: 0, scale: 1 });
+   const viewRef = useRef(view);
+   const [size, setSize] = useState({ w: 800, h: 600 });
+-  const [tool, setTool] = useState<Tool>("pen");
++  const [tool, setTool] = useState<Tool>(mobile ? "pan" : "pen");
+   const [color, setColor] = useState(INK[0]);
+   const [width, setWidth] = useState(WIDTHS[1]);
+   const [eraserSize, setEraserSize] = useState(ERASERS[1]);
+@@ -478,14 +483,34 @@ export default function ClueBoard({
+   }, [canDraw, objects, send]);
+ 
+   // ----- Geometry -----
++  const latestCard = useMemo(() => visible.filter((o) => o.kind === "card").at(-1), [visible]);
++  const locateCard = useCallback(() => {
++    const svg = svgRef.current;
++    if (!latestCard || !svg?.clientWidth || !svg.clientHeight) return;
++    const { x, y, w, h } = latestCard;
++    changeView({
++      cx: x + w / 2,
++      cy: y + h / 2,
++      scale: Math.min(1, (svg.clientWidth - 24) / w, (svg.clientHeight - 24) / h),
++    });
++  }, [latestCard]);
++  // Only frame the initial board. Incoming cards must never move a reader's viewport.
++  const framed = useRef(false);
++  useEffect(() => {
++    if (framed.current || !loaded || !active) return;
++    framed.current = true;
++    if (mobile && !gestureRef.current) locateCard();
++  }, [mobile, active, loaded, locateCard]);
+   useEffect(() => {
+     const svg = svgRef.current;
+-    if (!svg) return;
++    if (!svg?.parentElement) return;
++    // Old Android WebViews report the SVG drawing bounds, not the viewport.
++    // The canvas fills the HTML stage, whose content box is the visible area.
+     const observer = new ResizeObserver(([entry]) => {
+       const { width: w, height: h } = entry.contentRect;
+       if (w > 0 && h > 0) setSize({ w, h });
+     });
+-    observer.observe(svg);
++    observer.observe(svg.parentElement);
+     return () => observer.disconnect();
+   }, []);
+   const toWorld = (clientX: number, clientY: number): [number, number] => {
+@@ -1107,6 +1132,28 @@ export default function ClueBoard({
+       </header>
+ 
+       <div className="cb-toolbar" role="toolbar" aria-label="线索板工具">
++        {mobile && latestCard && (
++          <button
++            type="button"
++            className="cb-tool"
++            aria-label="定位线索卡"
++            title="定位线索卡"
++            onClick={locateCard}
++          >
++            <LocateFixed size={17} />
++          </button>
++        )}
++        {openMap && (
++          <button
++            type="button"
++            className="cb-tool"
++            aria-label="调查沙盘"
++            title="调查沙盘"
++            onClick={openMap}
++          >
++            <MapIcon size={17} />
++          </button>
++        )}
+         {tools
+           .filter((t) => canDraw || !t.draws)
+           .map((t) => (
+diff --git a/apps/web/src/platform/character-packs/official.ts b/apps/web/src/platform/character-packs/official.ts
+index a1d2156..8f51163 100644
+--- a/apps/web/src/platform/character-packs/official.ts
++++ b/apps/web/src/platform/character-packs/official.ts
+@@ -1,4 +1,5 @@
+ import type { PackLook } from "../../../../../packages/character-pack-format/character-pack-format.js";
++import { requestTimeout } from "../requestTimeout";
+ import { openPack, type Pack } from "./archive";
+ import { drawSheet, packLibrary, wornLayers } from "./sheet";
+ 
+@@ -16,16 +17,19 @@ export function officialPack() {
+   return loading;
+ }
+ async function load() {
++  const timeout = requestTimeout(30_000);
+   try {
+     // The address stays the same from release to release, so ask whether the file did.
+     const response = await fetch("/character-packs/agencyos-64px.zip", {
+       cache: "no-cache",
+-      signal: AbortSignal.timeout(30_000),
++      signal: timeout.signal,
+     });
+     if (!response.ok) throw Error(`HTTP ${response.status}`);
+     return await openPack(new Uint8Array(await response.arrayBuffer()));
+   } catch (cause) {
+     throw Error("AgencyOS-64px 素材没有加载出来，请检查网络。", { cause });
++  } finally {
++    timeout.dispose?.();
+   }
+ }
+ 
+diff --git a/apps/web/src/platform/requestTimeout.ts b/apps/web/src/platform/requestTimeout.ts
+new file mode 100644
+index 0000000..92814f7
+--- /dev/null
++++ b/apps/web/src/platform/requestTimeout.ts
+@@ -0,0 +1,27 @@
++// A timeout must not abort the caller's lifetime: it may still need to recover or retry.
++export function requestTimeout(ms: number, lifetime?: AbortSignal) {
++  if (
++    typeof AbortSignal.timeout === "function" &&
++    (!lifetime || typeof AbortSignal.any === "function")
++  ) {
++    const timeout = AbortSignal.timeout(ms);
++    return { signal: lifetime ? AbortSignal.any([lifetime, timeout]) : timeout };
++  }
++
++  const controller = new AbortController();
++  const timer = setTimeout(() => {
++    dispose();
++    controller.abort(new DOMException("The operation timed out.", "TimeoutError"));
++  }, ms);
++  function dispose() {
++    clearTimeout(timer);
++    lifetime?.removeEventListener("abort", cancel);
++  }
++  function cancel() {
++    dispose();
++    controller.abort(lifetime?.reason);
++  }
++  if (lifetime?.aborted) cancel();
++  else lifetime?.addEventListener("abort", cancel, { once: true });
++  return { signal: controller.signal, dispose };
++}
+diff --git a/apps/web/src/platform/tactical-map/MapChat.tsx b/apps/web/src/platform/tactical-map/MapChat.tsx
+index 9e4755f..e7ab03a 100644
+--- a/apps/web/src/platform/tactical-map/MapChat.tsx
++++ b/apps/web/src/platform/tactical-map/MapChat.tsx
+@@ -71,6 +71,7 @@ export function MapChat({
+   const { channels, ready, scope } = chat.channels;
+   const active = !!stage;
+   const [open, setOpen] = useState(false),
++    [formFocus, setFormFocus] = useState(false),
+     [lines, setLines] = useState<Line[]>([]),
+     [more, setMore] = useState(false),
+     [older, setOlder] = useState(false),
+@@ -305,6 +306,9 @@ export function MapChat({
+       <section
+         className="tw-chat"
+         data-state={open ? "open" : recent ? "text" : "away"}
++        // Pair with :focus-within for browsers without :has(form:focus-within).
++        data-form-focus={formFocus || undefined}
++        onFocus={(e) => setFormFocus(!!e.target.closest("form"))}
+         aria-label="沙盘聊天"
+         style={
+           {
+diff --git a/apps/web/src/platform/tactical-map/cutscene/channel.ts b/apps/web/src/platform/tactical-map/cutscene/channel.ts
+index 7894215..6ee666d 100644
+--- a/apps/web/src/platform/tactical-map/cutscene/channel.ts
++++ b/apps/web/src/platform/tactical-map/cutscene/channel.ts
+@@ -1,4 +1,5 @@
+ import { api, ApiError, isCurrentSession } from "../../../api";
++import { requestTimeout } from "../../requestTimeout";
+ import { playback, type Command, type Playback } from "./projection";
+ 
+ export type State = {
+@@ -41,9 +42,11 @@ export function connect({ tableId, host, session, update, read, request = api }:
+     pending?.abort();
+     pending = new AbortController();
+     const lifetime = pending.signal;
+-    const signal = AbortSignal.any([lifetime, AbortSignal.timeout(15_000)]);
+-    if (command) publish({ view: state.view, busy: true });
++    let timeout: ReturnType<typeof requestTimeout> | undefined;
+     try {
++      timeout = requestTimeout(15_000, lifetime);
++      const { signal } = timeout;
++      if (command) publish({ view: state.view, busy: true });
+       const suffix = command && ("triggerId" in command ? "trigger" : "control");
+       const result = command
+         ? await request(`${path}/${encodeURIComponent(command.id)}/${suffix}`, {
+@@ -76,6 +79,7 @@ export function connect({ tableId, host, session, update, read, request = api }:
+         publish({ disconnected: true });
+       }
+     } finally {
++      timeout?.dispose?.();
+       if (!lifetime.aborted && active()) {
+         pending = undefined;
+         if (command) void read();
+diff --git a/apps/web/src/platform/tactical-map/draw.ts b/apps/web/src/platform/tactical-map/draw.ts
+index 6523135..a955d54 100644
+--- a/apps/web/src/platform/tactical-map/draw.ts
++++ b/apps/web/src/platform/tactical-map/draw.ts
+@@ -63,6 +63,11 @@ export function draw(
+   overlay: Overlay,
+ ) {
+   const ctx = canvas.getContext("2d")!;
++  // Older Android browsers can draw the same path with square corners.
++  function roundRect(x: number, y: number, width: number, height: number, radius: number) {
++    if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, width, height, radius);
++    else ctx.rect(x, y, width, height);
++  }
+   const ratio = Math.min(2, window.devicePixelRatio);
+   const { x: left, y: top, cell: s } = camera;
+   const w = map.width * s,
+@@ -281,7 +286,7 @@ export function draw(
+     }
+     ctx.fillStyle = color;
+     ctx.beginPath();
+-    ctx.roundRect(x, y, ctx.measureText(shown).width + 6, 14, 3);
++    roundRect(x, y, ctx.measureText(shown).width + 6, 14, 3);
+     ctx.fill();
+     ctx.fillStyle = "#0d1319";
+     ctx.fillText(shown, x + 3, y + 11);
+@@ -361,7 +366,7 @@ export function draw(
+     ctx.strokeStyle = "#78f5dd";
+     ctx.lineWidth = Math.max(1, s * 0.05);
+     ctx.beginPath();
+-    ctx.roundRect(-s * 0.43, -s * 0.43, s * 0.86, s * 0.86, s * 0.18);
++    roundRect(-s * 0.43, -s * 0.43, s * 0.86, s * 0.86, s * 0.18);
+     ctx.fill();
+     ctx.stroke();
+     ctx.scale(s, s);
+@@ -433,7 +438,7 @@ export function draw(
+       y = top < 28 ? (p.y + 1) * s + 2 : top - 26;
+     ctx.fillStyle = "#10191ff2";
+     ctx.beginPath();
+-    ctx.roundRect(x - length / 2, y, length, 21, 5);
++    roundRect(x - length / 2, y, length, 21, 5);
+     ctx.fill();
+     ctx.fillStyle = accent;
+     ctx.fillText(text, x, y + 15);
+@@ -592,7 +597,7 @@ export function draw(
+         ctx.strokeStyle = "#1c2430";
+         ctx.lineWidth = 1.6;
+         ctx.beginPath();
+-        ctx.roundRect(bx - 13, by - 11, 26, 20, 8);
++        roundRect(bx - 13, by - 11, 26, 20, 8);
+         ctx.fill();
+         ctx.stroke();
+         ctx.shadowColor = "transparent";
+diff --git a/apps/web/src/platform/tactical-map/phone.css b/apps/web/src/platform/tactical-map/phone.css
+index 698fd69..09f2c2c 100644
+--- a/apps/web/src/platform/tactical-map/phone.css
++++ b/apps/web/src/platform/tactical-map/phone.css
+@@ -139,7 +139,7 @@
+    tabs and its input in one line. `--seen-top` and `--seen-height` are what MapChat knows of the
+    part still in sight. */
+ @media (pointer: coarse) and (min-width: 480px) and (max-height: 500px) {
+-  :is(#tw-type, .tw) .tw-chat:has(form:focus-within) {
++  :is(#tw-type, .tw) .tw-chat[data-form-focus]:focus-within {
+     position: fixed;
+     z-index: 4;
+     inset: var(--seen-top, 0px) 0 auto;
+@@ -150,29 +150,29 @@
+     border-width: 0 0 1px;
+     background: rgb(12 16 22 / 94%);
+   }
+-  :is(#tw-type, .tw) .tw-chat:has(form:focus-within) .tw-chat-edge {
++  :is(#tw-type, .tw) .tw-chat[data-form-focus]:focus-within .tw-chat-edge {
+     display: none;
+   }
+-  :is(#tw-type, .tw) .tw-chat:has(form:focus-within) .tw-chat-log {
++  :is(#tw-type, .tw) .tw-chat[data-form-focus]:focus-within .tw-chat-log {
+     grid-area: 1 / 1 / auto / -1;
+   }
+-  :is(#tw-type, .tw) .tw-chat:has(form:focus-within) .tw-chat-failed {
++  :is(#tw-type, .tw) .tw-chat[data-form-focus]:focus-within .tw-chat-failed {
+     grid-area: 2 / 1 / auto / -1;
+   }
+-  :is(#tw-type, .tw) .tw-chat:has(form:focus-within) .tw-chat-row {
++  :is(#tw-type, .tw) .tw-chat[data-form-focus]:focus-within .tw-chat-row {
+     display: contents;
+   }
+-  :is(#tw-type, .tw) .tw-chat:has(form:focus-within) .tw-chat-row > :first-child {
++  :is(#tw-type, .tw) .tw-chat[data-form-focus]:focus-within .tw-chat-row > :first-child {
+     grid-area: 3 / 1;
+     flex-wrap: nowrap;
+     max-width: 45vw;
+     overflow: auto hidden;
+     border-top: 1px solid var(--chat-line);
+   }
+-  :is(#tw-type, .tw) .tw-chat:has(form:focus-within) form {
++  :is(#tw-type, .tw) .tw-chat[data-form-focus]:focus-within form {
+     grid-area: 3 / 2;
+   }
+-  :is(#tw-type, .tw) .tw-chat:has(form:focus-within) .tw-chat-close {
++  :is(#tw-type, .tw) .tw-chat[data-form-focus]:focus-within .tw-chat-close {
+     grid-area: 3 / 3;
+     border: solid var(--chat-line);
+     border-width: 1px 0 0 1px;
+diff --git a/apps/web/src/platform/themes/PlatformHome.tsx b/apps/web/src/platform/themes/PlatformHome.tsx
+index a5257bd..a0f3abc 100644
+--- a/apps/web/src/platform/themes/PlatformHome.tsx
++++ b/apps/web/src/platform/themes/PlatformHome.tsx
+@@ -120,6 +120,9 @@ export default function PlatformHome() {
+                   <Link className="os-enter" to={user ? "/workspace" : "/login"}>
+                     {user ? "进入模块大厅" : "登录平台"}
+                   </Link>
++                  <Link className="mobile-entry" to="/mobile">
++                    手机版
++                  </Link>
+                   {!user && (
+                     <Link to="/register">
+                       注册账号 <ArrowUpRight size={18} />

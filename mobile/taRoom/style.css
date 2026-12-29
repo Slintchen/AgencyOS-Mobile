@@ -1,0 +1,96 @@
+/* Keep the existing feed and composer mounted below a bounded, inline drawer. */
+html.agency-android body.m2-active .field-workspace .chat-main.m2-room .chat-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0 8px;
+  max-height: max(46px, 45%);
+  padding: 0 10px;
+}
+
+html.agency-android body.m2-active .field-workspace .m2-room .chat-toolbar .tabs {
+  grid-area: 1 / 1;
+  justify-content: space-around;
+  gap: 6px;
+}
+
+html.agency-android .field-workspace .m2-room .chat-toolbar .tabs > button {
+  justify-content: center;
+  padding: 8px 0 4px;
+  gap: 4px;
+  font-size: 13px;
+}
+
+html.agency-android body.m2-active .field-workspace .m2-room .chat-toolbar > .ta-kit-toggle,
+html.agency-android .ta-kit button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 8px;
+  color: var(--red);
+  font: 600 13px/1.4 var(--display);
+  border-radius: 6px;
+}
+
+html.agency-android .ta-kit-toggle {
+  grid-area: 1 / 2;
+}
+
+html.agency-android .ta-kit-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+html.agency-android .ta-kit {
+  grid-area: 2 / 1 / 3 / -1;
+  align-self: stretch;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  padding: 0 10px 8px;
+  color: var(--ink);
+  background: #fcf7f2;
+  border-top: 1px solid var(--line);
+  font: 14px/1.55 var(--display);
+}
+
+html.agency-android .ta-kit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 0 -6px 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+html.agency-android .ta-kit button:active,
+html.agency-android .ta-kit-toggle[aria-expanded="true"] {
+  background: #f8e5df;
+}
+
+html.agency-android .ta-kit summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 11px 0;
+  border-bottom: 1px dashed var(--line);
+  font-weight: 600;
+  touch-action: manipulation;
+}
+
+html.agency-android .ta-kit small {
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--red);
+  font-size: 12px;
+}
+
+html.agency-android .ta-kit p {
+  margin: 6px 0;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 340px) {
+  html.agency-android .field-workspace .m2-room .chat-toolbar .tabs svg {
+    display: none;
+  }
+}

@@ -1,0 +1,297 @@
+/* Keep the module's own palette, pixel frames and paper stock. */
+html.agency-android :is([data-android-directory], .trp-hub, .dg-journal, .card-workshop) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+html.agency-android :is([data-android-directory], .trp-hub, .dg-journal, .card-workshop)
+  :is(.p-btn, .p-tab, .px-width-pill, .p-rule-options label, .pc-actions button, .pc-footer button) {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.35;
+}
+
+html.agency-android :is([data-android-directory], .trp-shelf-toolbar, .workshop-review)
+  :is(input.p-input, select.p-select, textarea.p-textarea, input[type="file"]) {
+  box-sizing: border-box;
+  min-height: 46px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 16px;
+  line-height: 1.4;
+  scroll-margin-block: 9rem 6rem;
+}
+
+html.agency-android [data-android-directory] textarea.p-textarea {
+  min-height: 96px;
+}
+
+html.agency-android [data-android-directory] :is(.p-field, .p-card, .p-head > *, .p-sheet-group-head > *) {
+  min-width: 0;
+}
+
+html.agency-android [data-android-directory] :is(.p-badge, .p-chip) {
+  white-space: normal;
+  max-width: 100%;
+}
+
+html.agency-android [data-android-directory] :is(.p-card-head, .p-head > div > div, .p-field.full > div:first-child) {
+  flex-wrap: wrap;
+}
+
+html.agency-android [data-android-directory] > .p-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 14px;
+}
+
+html.agency-android [data-android-directory] .p-grid .p-card-head > div:first-child {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+html.agency-android [data-android-directory] .p-grid .p-actions > .p-btn {
+  flex: 1;
+  font-size: 14px;
+}
+
+html.agency-android [data-android-directory] .p-grid .p-card-head h2 {
+  margin-bottom: 4px;
+}
+
+html.agency-android [data-android-directory="sheets"] > details.p-card > summary {
+  padding-block: 12px;
+  font-weight: 600;
+}
+
+/* The table page also has settings forms. Only the pre-seat form gets this attribute. */
+html.agency-android form[data-android-directory="join"] > .p-field {
+  min-width: 0 !important; /* override inline minWidth */
+  flex: 1 1 15rem;
+}
+
+html.agency-android [data-android-directory] :is(.p-rule-options label, .p-sheet-fields .p-field > label:not([for])) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+html.agency-android [data-android-directory] :is(input[type="checkbox"], input[type="radio"]) {
+  flex: none;
+  width: 21px;
+  height: 21px;
+}
+
+html.agency-android [data-android-directory] .p-sheet-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 12px;
+}
+
+html.agency-android [data-android-directory] .p-sheet-fields > .p-field {
+  margin-bottom: 0;
+}
+
+html.agency-android [data-android-directory] .p-resource-row {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+/* Keep the existing local scroller for repeatable fields; never compress editable cells to a glyph. */
+html.agency-android [data-android-directory] .p-list-table :is(.p-input, .p-select) {
+  min-width: 8rem;
+}
+
+html.agency-android [data-android-directory] .p-list-table input[type="number"] {
+  min-width: 5rem;
+}
+
+html.agency-android [data-android-directory] .p-list-table .p-resource-row {
+  min-width: 12rem;
+}
+
+html.agency-android .platform-page > .card-workshop {
+  height: calc(100vh - 108px);
+  min-height: 32rem;
+}
+
+html.agency-android .card-workshop .p-forge-rules {
+  flex-wrap: wrap;
+}
+
+html.agency-android :is([data-android-directory], .card-workshop) .platform-modal {
+  max-height: calc(100vh - 32px);
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 760px) {
+  html.agency-android [data-android-directory] > .p-head {
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+
+  html.agency-android [data-android-directory] > .p-head h1 {
+    font-size: 21px;
+  }
+
+  html.agency-android :is([data-android-directory], .trp-hub, .dg-journal)
+    :is(.p-card, .p-sheet-group, .trp-hero, .px-panel, .platform-modal) {
+    padding: 14px;
+  }
+
+  html.agency-android :is([data-android-directory], .trp-hub) :is(.platform-overlay, .trp-modal-backdrop) {
+    padding: 10px;
+  }
+
+  html.agency-android :is([data-android-directory], .trp-hub) :is(.p-head, .trp-hero) > .p-actions {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  html.agency-android :is([data-android-directory], .trp-hub) :is(.p-head, .trp-hero) > .p-actions > .p-btn,
+  html.agency-android [data-android-directory] .platform-modal .p-actions > .p-btn,
+  html.agency-android form[data-android-directory="join"] > .p-btn,
+  html.agency-android .dg-camp .p-btn {
+    flex: 1 1 8rem;
+    padding-inline: 7px;
+  }
+
+  html.agency-android [data-android-directory="tables"] > .p-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    margin-bottom: 14px;
+  }
+
+  html.agency-android [data-android-directory="tables"] > .p-tabs .p-tab {
+    padding-inline: 2px;
+  }
+
+  html.agency-android [data-android-directory="sheet"] .p-card-head > div {
+    min-width: 0 !important; /* name field has a desktop inline minimum */
+    flex-basis: 100% !important;
+  }
+
+  html.agency-android [data-android-directory="sheet"] .p-sheet-nav .p-btn {
+    padding-inline: 5px;
+  }
+
+  html.agency-android [data-android-directory="sheet"] .pc-tabs {
+    overflow-x: auto;
+  }
+
+  html.agency-android [data-android-directory="sheet"] .pc-tabs button {
+    flex: 1 0 auto;
+    padding-inline: 9px;
+  }
+
+  /* Paper layouts use container-relative units upstream. Mirror the small leaf here. */
+  html.agency-android [data-android-directory="sheet"] .pc-page {
+    padding: 0.75em;
+    font-size: 14px;
+  }
+
+  html.agency-android [data-android-directory="sheet"] .pc-edit .pc-page {
+    padding: 0.5em;
+    font-size: 16px;
+  }
+
+  html.agency-android [data-android-directory="sheet"] .pc-header {
+    grid-template-columns: 1fr 1.6fr 1fr;
+  }
+
+  html.agency-android [data-android-directory="sheet"] .pc-profile {
+    grid-column: 1 / -1;
+  }
+
+  html.agency-android [data-android-directory="sheet"] .pc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html.agency-android [data-android-directory="sheet"] :is(.pc-abilities, .pc-record) {
+    grid-template-rows: auto;
+  }
+
+  html.agency-android .trp-hub :is(.trp-hero-main, .trp-shelf-search, .trp-modal, .px-panel) {
+    min-width: 0;
+  }
+
+  html.agency-android .trp-hub :is(.trp-shelf-search, .trp-shelf-filters) {
+    flex: 1 1 100%;
+  }
+
+  html.agency-android .trp-hub :is(.trp-shelf-filters, .trp-row-card, .px-panel-title) {
+    flex-wrap: wrap;
+  }
+
+  html.agency-android .trp-hub :is(.trp-kpi-grid, .trp-dice-strip),
+  html.agency-android .dg-journal .dg-milestones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  html.agency-android .trp-hub :is(.trp-kpi-card, .trp-modal-body, .trp-modal-head),
+  html.agency-android .dg-journal .dg-milestones .p-card {
+    padding: 10px;
+  }
+
+  html.agency-android .trp-hub .trp-kpi-value,
+  html.agency-android .dg-journal :is(.dg-camp h1, .dg-milestones strong) {
+    font-size: 26px;
+  }
+
+  html.agency-android .dg-journal .dg-camp-copy {
+    width: auto;
+    padding: 16px;
+  }
+
+  html.agency-android .dg-journal .dg-camp::after {
+    position: static;
+    display: block;
+    height: min(33vw, 160px);
+    margin: -10px 2px 2px;
+    -webkit-mask-image: linear-gradient(transparent, #000 30%);
+  }
+
+  html.agency-android .dg-journal .dg-milestones dd:first-of-type::after {
+    width: 28px;
+  }
+
+  html.agency-android .dg-journal .dg-recent li a {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 3px 8px;
+    padding-inline: 0;
+  }
+
+  html.agency-android .dg-journal .dg-recent time {
+    grid-area: 2 / 2 / 3 / 4;
+  }
+}
+
+@media (max-width: 500px) {
+  html.agency-android [data-android-directory="sheet"] .pc-header,
+  html.agency-android [data-android-directory="sheet"] .pc-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html.agency-android [data-android-directory="sheet"] .pc-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html.agency-android [data-android-directory="sheet"] .pc-edit .pc-group .pc-content {
+    padding: 0.6em;
+  }
+}
+
+@media (max-height: 500px) {
+  html.agency-android [data-android-directory="sheet"] :is(.p-sheet-nav, .pc-tabs),
+  html.agency-android .card-workshop .workshop-submit {
+    position: static;
+  }
+
+  html.agency-android .trp-hub .trp-modal {
+    display: block;
+    overflow: auto;
+  }
+}

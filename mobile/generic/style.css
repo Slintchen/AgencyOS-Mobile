@@ -1,0 +1,83 @@
+/* Original board and map drawers sit at 50 and 54, respectively. */
+html.agency-android body.m2-active .m2-room.m2-generic {
+  z-index: 46;
+}
+
+html.agency-android .m2-generic .ag-table-tools {
+  display: flex;
+  flex: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  background: var(--p-surface-alt);
+  box-shadow: inset 0 -1px var(--p-line);
+}
+
+html.agency-android .m2-generic .ag-table-tools > div {
+  display: contents;
+}
+
+html.agency-android .m2-generic .ag-table-tools button {
+  position: static;
+  transform: none;
+  z-index: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 0 auto;
+  flex-direction: row;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--p-ink);
+  white-space: nowrap;
+  font: 600 13px/1.3 system-ui, sans-serif;
+}
+
+html.agency-android .m2-generic .ag-table-tools button span {
+  writing-mode: horizontal-tb;
+  letter-spacing: normal;
+}
+
+html.agency-android .m2-generic .ag-table-tools button:is(:active, [aria-pressed="true"]) {
+  background: var(--p-accent-tint);
+  box-shadow: inset 0 -3px var(--p-accent);
+  color: var(--p-accent-dark, var(--p-ink));
+}
+
+/* Scroll the existing sheets and readers, not a second copy of the room. */
+html.agency-android body.m2-active .m2-room.m2-generic[data-android-panel] {
+  display: block;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+
+html.agency-android .m2-generic[data-android-panel] > .ag-table-tools {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+html.agency-android .m2-generic .ag-table-tools .ag-tools-back {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bar);
+  color: var(--highlight);
+}
+
+html.agency-android .m2-generic[data-android-panel] > div > .p-actions {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 4px 8px;
+}
+
+html.agency-android .m2-generic[data-android-panel] > div > .p-actions > button {
+  flex: none;
+  max-width: 80vw;
+  white-space: normal;
+}
