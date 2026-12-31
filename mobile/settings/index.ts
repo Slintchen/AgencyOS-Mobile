@@ -16,8 +16,11 @@ function sync() {
   root.dataset.agencyMotion = option('reduceMotion');
   if (!native) return;
   const room = document.body?.classList.contains('m2-active') && !document.hidden;
+  const orientation = option('orientation', 'system');
+  const font = option('font', '100');
   const state = [room && option('awake') === '1' ? 'awake' : 'release',
-    room ? option('orientation','system') : 'system', 'font:' + option('font','100')];
+    room && (orientation === 'portrait' || orientation === 'landscape') ? orientation : 'system',
+    'font:' + (font === '110' || font === '120' ? font : '100')];
   const current = state.join('/');
   if (last === current) return;
   last = current;
@@ -30,34 +33,32 @@ export function setOption(key: string, value: string) {
   sync();
 }
 
-if (root.classList.contains('agency-android') && window.top === window) {
+if ((root.classList.contains('agency-android') || root.classList.contains('agency-harmony')) && window.top === window) {
   sync();
-  if (android) {
-    void startupWarning().then(text => {
-      if (!text) return;
-      const warning = document.createElement('aside');
-      warning.className = 'ao-warning';
-      warning.setAttribute('role', 'status');
-      const close = document.createElement('button');
-      close.textContent = '知道了';
-      close.onclick = () => warning.remove();
-      warning.append(text, close);
-      document.body.append(warning);
-    });
-    window.addEventListener('message', event => {
-      if (event.source || event.ports.length !== 1 || event.data !== 'agency:preferences') return;
-      native?.close();
-      native = event.ports[0];
-      last = '';
-      sync();
-    });
-    window.addEventListener('agency:roll', event => {
-      const detail = (event as CustomEvent).detail;
-      if (option('haptics') === '1' && !document.hidden && (detail === 'success' || detail === 'failure'))
-        native?.postMessage(detail);
-    });
-    new MutationObserver(sync).observe(document.body, {attributes: true, attributeFilter: ['class']});
-    document.addEventListener('visibilitychange',sync);
-    window.addEventListener('agency:resume',sync);
-  }
+  void startupWarning().then(text => {
+    if (!text) return;
+    const warning = document.createElement('aside');
+    warning.className = 'ao-warning';
+    warning.setAttribute('role', 'status');
+    const close = document.createElement('button');
+    close.textContent = '知道了';
+    close.onclick = () => warning.remove();
+    warning.append(text, close);
+    document.body.append(warning);
+  });
+  window.addEventListener('message', event => {
+    if (event.source || event.ports.length !== 1 || event.data !== 'agency:preferences') return;
+    native?.close();
+    native = event.ports[0];
+    last = '';
+    sync();
+  });
+  window.addEventListener('agency:roll', event => {
+    const detail = (event as CustomEvent).detail;
+    if (option('haptics') === '1' && !document.hidden && (detail === 'success' || detail === 'failure'))
+      native?.postMessage(detail);
+  });
+  new MutationObserver(sync).observe(document.body, {attributes: true, attributeFilter: ['class']});
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('agency:resume', sync);
 }

@@ -1,3 +1,5 @@
+import { harmonyVersion } from '../compat';
+
 // Only server-backed copies are disposable. In particular, both the legacy
 // tactical Cache and the tactical IndexedDB can contain the only copy of a draft image.
 const covers = 'agencyos-store-covers-v1';
@@ -120,15 +122,21 @@ export async function diagnostics(): Promise<string> {
   // Allowlist only numeric version tokens and fixed labels. Never include raw
   // UA, URLs, request/error text, session data, or cache keys.
   const ua = navigator.userAgent;
-  const app = /(?:^|\s)AgencyOSAndroid\/(\d{1,3}(?:\.\d{1,4}){1,2})(?=\s|$)/.exec(ua)?.[1];
-  const chromium = /(?:^|\s)(?:Chrome|Chromium)\/(\d{1,4}(?:\.\d{1,6}){0,3})(?=\s|$)/.exec(ua)?.[1];
+  const harmony = document.documentElement.classList.contains('agency-harmony');
+  const app = harmony ? harmonyVersion : /(?:^|\s)AgencyOSAndroid\/(\d{1,3}(?:\.\d{1,4}){1,2})(?=\s|$)/.exec(ua)?.[1];
+  const chromium = /(?:^|\s)(?:Chrome|Chromium)\/(\d{1,4})(?=\.|\s|$)/.exec(ua)?.[1];
+  const arkWeb = /(?:^|\s)ArkWeb\/(\d{1,4})(?=\.|\s|$)/.exec(ua)?.[1];
   const android = /(?:^|[\s(])Android (\d{1,2}(?:\.\d{1,3}){0,2})(?=[;\s)]|$)/.exec(ua)?.[1];
+  const system = harmony ? 'HarmonyOS' : android ? `Android ${android}` : 'Android（版本未知）';
+  const engine = harmony
+    ? arkWeb ? `ArkWeb ${arkWeb}` : chromium ? `ArkWeb（Chrome 兼容标记 ${chromium}）` : 'ArkWeb（版本未知）'
+    : chromium ? `Chromium ${chromium}` : '未知';
   const network = navigator.onLine === true ? '在线（未验证服务连通性）'
     : navigator.onLine === false ? '离线' : '未知';
   return [
     `AgencyOS 移动端版本：${app ?? '未知'}`,
-    `系统：${android ? `Android ${android}` : '未知'}`,
-    `内核：${chromium ? `Chromium ${chromium}` : '未知'}`,
+    `系统：${system}`,
+    `内核：${engine}`,
     `网络：${network}`,
   ].join('\n');
 }

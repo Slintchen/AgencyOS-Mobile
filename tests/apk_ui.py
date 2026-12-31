@@ -190,10 +190,13 @@ def main():
         modal.get_by_text('D100', exact=True).click()
         mark = '查验 ' + uuid4().hex[:6]
         modal.get_by_label('用途').fill(mark)
-        modal.locator('.abyss-primary').click()
+        dice_url = ORIGIN + '/api/v1/coc7/scenarios/' + info['roomPath'].rsplit('/', 1)[-1] + '/dice'
+        with host.expect_response(lambda r: r.request.method == 'POST' and r.url == dice_url) as sent:
+            modal.locator('.abyss-primary').click()
+        assert sent.value.ok, f'Public D100 submission failed: HTTP {sent.value.status}'
         dice = [page.locator('[data-m2-feed] .abyss-roll').filter(has_text=mark) for page in (host,peer)]
-        for roll in dice:
-            expect(roll).to_contain_text('1D100', timeout=10000)
+        for seat, roll in zip(('host', 'player'), dice):
+            expect(roll, f'{seat} did not receive the public D100').to_contain_text('1D100', timeout=10000)
         assert dice[0].locator('p b').inner_text() == dice[1].locator('p b').inner_text()
         for page, tab, label in [(host,'手册与线索','kp'),(peer,'见闻与线索','player')]:
             page.locator('.m2-bar').get_by_text('工具').click()

@@ -1,4 +1,4 @@
-# AgencyOS Mobile · Android 0.3.0 配套版
+# AgencyOS Mobile · Android / HarmonyOS 0.4.0
 
 Android 和 HarmonyOS 共用的移动界面、构建脚本与桌面回归。它不是独立服务，也不包含用户数据。上游 Web 负责路由、业务逻辑、消息与权限；这里维护移动端样式、表单和工具侧挂。原生宿主负责选服、同源资源、返回、文件及设备联调。
 
@@ -6,7 +6,7 @@ Android 和 HarmonyOS 共用的移动界面、构建脚本与桌面回归。它�
 
 在本仓同级检出所需的 `AgencyOS-Android` 或 `AgencyOS-HarmonyOS`，不必同时具备两端。`AGENCYOS_ROOT` 指向已有依赖的 AgencyOS Web 工作树。Node 22.18+，测试另需已构建的上游服务与模块 SDK、Python 3.10+、Playwright/Chromium、回环 MongoDB。
 
-本次使用 AgencyOS `e65bafc0ee81505af2817e0b96e389c12950b368`，已包含移动适配和公开聊天草稿。不要叠加早期 `mobile-base.patch`。报名表单和通用桌已改为显式扩展点，其他页面仍有少量源码锚点；详见 [移动扩展约定](docs/mobile-extensions.md)。
+Web 基线为 AgencyOS `21cf8219846078e1028b9c2b1504bfc035af40d2`，已包含六类桌面副屏、移动适配和公开聊天草稿。鸿蒙配套分支另提供 `/harmony-version.json`，不使用 Android 版本元数据。不要叠加早期 `mobile-base.patch`。报名表单和通用桌已改为显式扩展点，其他页面仍有少量源码锚点；详见 [移动扩展约定](docs/mobile-extensions.md)。
 
 ## 构建契约
 
@@ -22,6 +22,7 @@ Android 和 HarmonyOS 共用的移动界面、构建脚本与桌面回归。它�
 $env:AGENCYOS_ROOT='D:\AI Project\AgencyOS\.agents\worktrees\rc-01-store-01'
 node tests/clone.mjs
 node mobile/compat/test.mjs
+node --test mobile/settings/test.mjs
 # 有两个宿主时，依次检查并重新构建两个宿主的内嵌页面，不签原生包
 node scripts/check-both.mjs
 python mobile/lifecycle/test_back.py

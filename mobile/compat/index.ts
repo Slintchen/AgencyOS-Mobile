@@ -1,8 +1,10 @@
-// Keep these aligned with the Android host and bundled Web protocol, respectively.
-const clientVersion = '0.4.0';
+// The two hosts can release independently of each other and the bundled Web protocol.
+export const harmonyVersion = '0.4.0';
+const android = { name: 'Android', version: '0.4.0', path: '/android-version.json' } as const;
+const harmony = { name: 'HarmonyOS', version: harmonyVersion, path: '/harmony-version.json' } as const;
+type Client = typeof android | typeof harmony;
 const clientContract = '1.62.0';
 const protocolPath = '/api/v1/protocol';
-const updatePath = '/android-version.json';
 
 function stable(value: unknown): value is string {
   return typeof value === 'string' && /^(?:0|[1-9]\d{0,8})(?:\.(?:0|[1-9]\d{0,8})){2}$/.test(value);
@@ -12,6 +14,21 @@ function compare(a: string, b: string): number {
   const left = a.split('.').map(Number);
   const right = b.split('.').map(Number);
   return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+}
+
+function arkWebStatus(): string {
+  // ArkWeb may advertise a Chrome compatibility token. Check the actual APIs instead.
+  const missing = [];
+  if (typeof fetch !== 'function') missing.push('fetch');
+  if (typeof AbortController !== 'function') missing.push('AbortController');
+  if (typeof TextDecoder !== 'function') missing.push('TextDecoder');
+  if (typeof ReadableStream !== 'function' || typeof ReadableStream.prototype.getReader !== 'function') {
+    missing.push('ReadableStream');
+  }
+  if (typeof WebSocket !== 'function') missing.push('WebSocket');
+  return missing.length
+    ? `ArkWeb 缺少必要功能：${missing.join('、')}，请更新鸿蒙系统后重试。`
+    : 'ArkWeb：支持网络请求、流式读取与 WebSocket。';
 }
 
 function webViewStatus(): string {
@@ -26,7 +43,7 @@ function webViewStatus(): string {
 type Metadata = Record<string, unknown>;
 
 // Never use the authenticated API client, follow redirects, or resolve a URL from metadata.
-async function publicData(path: typeof protocolPath | typeof updatePath): Promise<Metadata | undefined> {
+async function publicData(path: typeof protocolPath | Client['path']): Promise<Metadata | undefined> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
   try {
@@ -86,11 +103,11 @@ async function serverStatus(warningsOnly = false): Promise<string> {
   }
 }
 
-async function updateStatus(): Promise<string> {
+async function updateStatus(client: Client): Promise<string> {
   try {
-    const version = (await publicData(updatePath))?.version;
+    const version = (await publicData(client.path))?.version;
     if (!stable(version)) return '客户端更新：当前服务器暂无版本信息。';
-    const difference = compare(version, clientVersion);
+    const difference = compare(version, client.version);
     if (difference > 0) return `当前服务器报告新版本 ${version}，请通过原安装渠道核实并手动更新。`;
     if (difference < 0) return `当前服务器公布的版本 ${version} 低于本机，无需降级。`;
     return '本机版本与当前服务器公布的版本一致。';
@@ -106,11 +123,12 @@ export async function startupWarning() {
 
 /** Explicit Settings action only. Importing this module never sends a request. */
 export async function checkClient(): Promise<string> {
-  if (document.documentElement.classList.contains('agency-harmony')) return '此检查仅适用于 Android。';
-  const local = `Android ${clientVersion}\n${webViewStatus()}`;
+  const isHarmony = document.documentElement.classList.contains('agency-harmony');
+  const client = isHarmony ? harmony : android;
+  const local = `${client.name} ${client.version}\n${isHarmony ? arkWebStatus() : webViewStatus()}`;
   if (location.protocol !== 'https:' && location.origin !== 'http://127.0.0.1:5378') {
     return `${local}\n请先选择 HTTPS 服务器。`;
   }
-  const [server, update] = await Promise.all([serverStatus(), updateStatus()]);
+  const [server, update] = await Promise.all([serverStatus(), updateStatus(client)]);
   return [local, server, update].join('\n');
 }
