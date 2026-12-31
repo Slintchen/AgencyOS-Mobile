@@ -1,5 +1,5 @@
 // Keep these aligned with the Android host and bundled Web protocol, respectively.
-const clientVersion = '0.3.0';
+const clientVersion = '0.3.1';
 const clientContract = '1.62.0';
 const protocolPath = '/api/v1/protocol';
 const updatePath = '/android-version.json';
@@ -15,7 +15,7 @@ function compare(a: string, b: string): number {
 }
 
 function webViewStatus(): string {
-  const major = /\bChrome\/(\d{1,4})\./.exec(navigator.userAgent)?.[1];
+  const major = /(?:^|\s)(?:Chrome|Chromium)\/(\d{1,4})(?=\.|\s|$)/.exec(navigator.userAgent)?.[1];
   // Vite 6's default modules target starts at Chrome 87. This is a warning, not a gate.
   if (typeof fetch !== 'function' || typeof AbortController !== 'function' || (major && Number(major) < 87)) {
     return `WebView${major ? ` ${major}` : ''} 过旧或缺少必要功能，请更新 Android System WebView 或 Chrome 后重试。`;

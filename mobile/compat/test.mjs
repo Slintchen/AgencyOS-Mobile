@@ -48,7 +48,7 @@ assert.match(missing, /不兼容/);
 assert.match(missing, /暂无版本信息/);
 assert.doesNotMatch(missing, /过旧|最新版/);
 server = () => { throw new Error('offline'); };
-for (const [version, expected] of [['0.3.0', /一致/], ['0.2.9', /无需降级/], ['0.4.0\nhttps://untrusted.example', /暂无版本信息/]]) {
+for (const [version, expected] of [['0.3.1', /一致/], ['0.3.0', /无需降级/], ['0.4.0\nhttps://untrusted.example', /暂无版本信息/]]) {
   update = () => json({ version });
   const status = await check();
   assert.match(status, /无法读取服务器协议/);
@@ -71,4 +71,13 @@ assert.match(await startup(), /未声明/);
 server = () => json({ ...protocol, capabilities: [...protocol.capabilities, 'tables.chat-v1','auth.registration-email-v1'] });
 assert.equal(await startup(), '');
 assert.ok(requests.slice(total).every(([url]) => url.endsWith('/protocol')));
+env.document.documentElement.classList.contains = () => false;
+env.navigator.userAgent = 'HuaweiWebView/12.1.2.326 Chrome/92.0.4515.166 Mobile';
+assert.match(await check(), /Chromium 92/);
+env.navigator.userAgent = 'Chromium/87.0.4280.88';
+assert.match(await check(), /Chromium 87/);
+env.navigator.userAgent = 'HuaweiWebView/12.1.2.326';
+assert.match(await check(), /无法识别/);
+env.AbortController = undefined;
+assert.match(await check(), /缺少必要功能/);
 console.log('Android manual compatibility checks passed');
