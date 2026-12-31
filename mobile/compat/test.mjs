@@ -26,6 +26,7 @@ const env = {
 const check = vm.runInNewContext(stripTypeScriptTypes(src).replaceAll('export async', 'async') + '\ncheckClient', env);
 assert.equal(requests.length, 0);
 const first = await check();
+assert.match(first, /^Android 0\.4\.0\n/);
 assert.match(first, /WebView 86 过旧/);
 assert.match(first, /新版本 0\.10\.0/);
 assert.match(first, /服务端版本：API v1 · 契约 1\.62\.0/);
@@ -48,7 +49,7 @@ assert.match(missing, /不兼容/);
 assert.match(missing, /暂无版本信息/);
 assert.doesNotMatch(missing, /过旧|最新版/);
 server = () => { throw new Error('offline'); };
-for (const [version, expected] of [['0.3.1', /一致/], ['0.3.0', /无需降级/], ['0.4.0\nhttps://untrusted.example', /暂无版本信息/]]) {
+for (const [version, expected] of [['0.4.0', /一致/], ['0.3.1', /无需降级/], ['0.4.0\nhttps://untrusted.example', /暂无版本信息/]]) {
   update = () => json({ version });
   const status = await check();
   assert.match(status, /无法读取服务器协议/);

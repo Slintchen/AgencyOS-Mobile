@@ -11,6 +11,8 @@ declare global {
 // can take the place of the owning component's close callback.
 const modal =
   'dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"]';
+const companionDialog =
+  "dialog.companion-picker[open], dialog.companion-receive[open], dialog.clue-reader[open]";
 const controls = [
   '.abyss-overlay > .abyss-modal > header > button[type="button"][aria-label="关闭窗口"]',
   '.modal-backdrop > .modal > header > button.icon-button[aria-label="关闭"]',
@@ -130,6 +132,7 @@ function rememberEdit(event: Event) {
   if (
     !layer ||
     layer.matches(".quick-rules-dialog, dialog.android-options") ||
+    layer.matches(companionDialog) ||
     target.matches(
       'input[type="search"], .music-local input[type="range"], .soc-check input[type="checkbox"]',
     )
@@ -188,6 +191,22 @@ function dismiss(button: HTMLButtonElement | null) {
   if (hit && button.contains(hit)) button.click();
 }
 
+function companionBack(layer: Element): boolean {
+  const active = document.activeElement;
+  if (
+    active instanceof HTMLElement &&
+    layer.contains(active) &&
+    (active.isContentEditable ||
+      active.matches("input:read-write, textarea:read-write"))
+  ) {
+    active.blur();
+    return true;
+  }
+  return !window.dispatchEvent(
+    new Event("agency:companion-back", { cancelable: true }),
+  );
+}
+
 function back(): boolean {
   // A blocked, edited or unrecognised modal must shield everything underneath,
   // including native history. Never turn Back into confirmation or discard.
@@ -206,6 +225,10 @@ function back(): boolean {
       !edited.has(layer) &&
       !busy(layer)
     ) {
+      if (layer.matches(companionDialog)) {
+        companionBack(layer);
+        return true;
+      }
       if (
         layer.querySelector<HTMLInputElement>(".soc-panel form.soc-row input")
           ?.value
@@ -233,6 +256,10 @@ function back(): boolean {
     dismiss(menu);
     return true;
   }
+  const companion = Array.from(
+    document.querySelectorAll("section.companion-shell"),
+  ).find(visible);
+  if (companion) return companionBack(companion);
   // The owner waits for the iframe's local save acknowledgement. Never use
   // history, reach into the iframe, or fall through while it is starting up.
   const workshop = Array.from(document.querySelectorAll(".card-workshop")).find(

@@ -151,6 +151,44 @@ def test_back():
             check(True, 'coc')
             page.evaluate("document.querySelector('.abyss-overlay').remove()")
             check(True, 'tools')
+            shell = '<section class="companion-shell"><div id="locked">沙盘</div></section>'
+            picker = '<dialog class="companion-picker"><button>切屏</button></dialog>'
+            receive = '<dialog class="companion-receive"><textarea id="companion-receive-code"></textarea></dialog>'
+            render(shell + picker + receive + social)
+            page.evaluate('''() => {
+                window.onCompanion = e => {
+                    e.preventDefault();
+                    if (!e.defaultPrevented) return;
+                    const dialog = document.querySelector('dialog.companion-receive[open]') || document.querySelector('dialog.companion-picker[open],dialog.clue-reader[open]');
+                    clicks.push(dialog?.className || 'table');
+                    if (dialog) dialog.close();
+                    else document.querySelector('.companion-shell').remove();
+                };
+                window.addEventListener('agency:companion-back', onCompanion);
+                document.querySelectorAll('dialog').forEach(d => d.showModal());
+            }''')
+            check(True, 'social')
+            page.locator('.soc-panel').evaluate('d => d.close()')
+            page.locator('textarea').fill('temporary')
+            check(True)
+            assert page.locator('textarea').input_value() == 'temporary'
+            assert not page.locator('textarea').evaluate('t => t.matches(":focus")')
+            check(True, 'companion-receive')
+            check(True, 'companion-picker')
+            check(True, 'table')
+            check(False)
+            render(shell + '<dialog open class="clue-reader">线索详情</dialog>')
+            check(True, 'clue-reader')
+            check(True, 'table')
+            render(shell.replace('<section ', '<section hidden ') + picker + receive)
+            check(False)
+            render(shell + '<section role="alertdialog">确认？</section>')
+            check(True)
+            page.evaluate("window.removeEventListener('agency:companion-back', onCompanion)")
+            render(shell)
+            check(False)
+            render(picker.replace('<dialog ', '<dialog open '))
+            check(True)
             render('<aside class="m3-rail"><header><button id="card" aria-label="收起侧栏"></button></header></aside>')
             check(True, 'card')
             render('''<div class="m2-generic" data-android-panel="true"><nav class="ag-table-tools">

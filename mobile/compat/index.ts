@@ -1,5 +1,5 @@
 // Keep these aligned with the Android host and bundled Web protocol, respectively.
-const clientVersion = '0.3.1';
+const clientVersion = '0.4.0';
 const clientContract = '1.62.0';
 const protocolPath = '/api/v1/protocol';
 const updatePath = '/android-version.json';
