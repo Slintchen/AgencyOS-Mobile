@@ -1,10 +1,9 @@
 // Typecheck the same patched sources Vite sees, without writing to the Web tree.
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { loadExtensions, mobile } from './extensions.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
-const mobile = path.join(root, 'mobile');
 const platform = process.env.AGENCYOS_PLATFORM || 'android';
 if (platform !== 'android' && platform !== 'harmony') {
   throw new Error('AGENCYOS_PLATFORM must be android or harmony');
@@ -16,9 +15,7 @@ const web = path.resolve(process.env.AGENCYOS_ROOT, 'apps/web');
 const load = createRequire(path.join(web, 'package.json'));
 const ts = load('typescript');
 const { config } = ts.readConfigFile(path.join(web, 'tsconfig.json'), ts.sys.readFile);
-const dirs = fs.readdirSync(mobile, {withFileTypes:true}).filter(e => e.isDirectory()).map(e => e.name).sort();
-const patches = [];
-for(const dir of dirs) if(fs.existsSync(path.join(mobile, dir, 'patch.mjs'))) patches.push((await import(`../mobile/${dir}/patch.mjs`)).transform);
+const extend = await loadExtensions();
 const lib = path.dirname(path.dirname(path.dirname(load.resolve('typescript'))));
 const configFile = ts.parseJsonConfigFileContent(config,ts.sys,web);
 const options = {...configFile.options, paths:{...configFile.options.paths,
@@ -30,8 +27,7 @@ const read = host.readFile;
 host.readFile = file => {
   const id = path.relative(web, file).replaceAll('\\','/');
   const code = read(file);
-  if (!id.startsWith('src/') || !code) return code;
-  return patches.reduce((text, transform) => transform(id,text),code);
+  return code === undefined ? code : extend(id, code);
 };
 // Do not bring the legacy shared copy of save.ts into the platform-specific check.
 const sources = ts.sys.readDirectory(mobile, ['.tsx', '.ts'], ['export/save.ts']);

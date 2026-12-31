@@ -15,10 +15,17 @@ const controls = [
   '.abyss-overlay > .abyss-modal > header > button[type="button"][aria-label="关闭窗口"]',
   '.modal-backdrop > .modal > header > button.icon-button[aria-label="关闭"]',
   'dialog.quick-rules-dialog > header > button.icon-button[aria-label="关闭规则速查"]',
+  'dialog.android-options > header > button[type="button"][aria-label="关闭"]',
+  'dialog.shelf-dialog > .shelf-row > button.p-btn.ghost[aria-label="关闭"]',
   'dialog.table-books > .platform-modal-head > button[aria-label="关闭桌内规则书"]',
+  'dialog.platform-modal:is(.p-forge, .workshop-review) > .platform-modal-head > button[aria-label="关闭"]',
+  '.platform-overlay > .platform-modal:is([aria-label="发起新桌"], [aria-label="发放主持授权"]) > .platform-modal-head > button[type="button"][aria-label="关闭"]',
   '.platform-modal:is(.cb-modal, .rb-modal, [tabindex="-1"]) > .platform-modal-head > button[type="button"][aria-label="关闭"]',
   '.trp-modal-backdrop > .trp-modal > .trp-modal-head > .p-actions > button[aria-label="关闭预览"]',
-  '.tw dialog:is(.tm-editor-dialog, .tm-design) > .tm-row > button[title="关闭"]',
+  ':is(.tw, .tm) dialog:is(.tm-editor-dialog, .tm-design, .tm-fitting, .tm-notices) > .tm-row > button[title="关闭"]',
+  '.tm dialog.tm-map-import[data-loaded="false"] > .tm-row > button[type="button"][aria-label="关闭"]',
+  'dialog.ev-step-menu > .ev-step-heading > button[type="button"][aria-label="关闭"]',
+  'dialog.ev-map-menu > .ev-map-menu-title > button[aria-label="关闭菜单"]',
 ].join(",");
 
 // The drawers stay mounted when closed. Only the open state belongs to the back stack.
@@ -44,6 +51,77 @@ const panels = [
   [".p-chat-box .px-cmd-reply", ':scope > button[aria-label="关闭指令提示"]'],
 ] as const;
 
+// Several controls have no accessible label. Match exact local actions, never
+// button order or a substring such as "返回" (which may save and leave).
+function action(root: Element, selector: string, text: string) {
+  return Array.from(root.querySelectorAll<HTMLButtonElement>(selector)).find(
+    (b) => b.textContent?.trim() === text,
+  );
+}
+
+function closeControl(layer: Element) {
+  if (layer.matches("dialog.chat30-menu"))
+    return action(layer, ':scope > button[type="button"]', "取消");
+  if (layer.matches("dialog.soc-panel")) {
+    const confirm = layer.querySelector(".soc-confirm");
+    if (confirm)
+      return action(
+        confirm,
+        ':scope > button[type="button"]:not(.soc-danger)',
+        "取消",
+      );
+    const header = ':scope > .soc-head > button[type="button"]';
+    const back = layer.querySelector<HTMLButtonElement>(
+      `${header}[data-social-back]`,
+    );
+    if (back) return back.textContent?.trim() === "返回邀请" ? back : null;
+    if (layer.getAttribute("aria-label") === "查看并报名")
+      return action(layer, header, "返回邀请");
+    return layer.querySelector<HTMLButtonElement>(
+      `${header}[aria-label="关闭"]`,
+    );
+  }
+  if (layer.matches("dialog.p-table-music"))
+    return action(layer, ':scope > header > button[type="button"]', "收起配乐");
+  if (layer.matches('dialog.workshop-review[aria-label="私有原稿"]')) {
+    const buttons = ":scope > .p-actions > button.p-btn";
+    return (
+      action(layer, buttons, "取消") ??
+      action(layer, `${buttons}.ghost`, "关闭")
+    );
+  }
+  if (layer.matches("dialog.tw-cut-confirm"))
+    return action(
+      layer,
+      ':scope > .tw-cut-actions > button[type="button"]:not(.tm-primary)',
+      "取消",
+    );
+  if (layer.matches("dialog.session-break"))
+    return action(layer, ':scope > div > button[type="button"]', "取消");
+  return layer.querySelector<HTMLButtonElement>(controls);
+}
+
+function busy(layer: Element) {
+  if (layer.querySelector('[aria-busy="true"]')) return true;
+  // Joining a table runs independently of the social fieldset's own lock.
+  if (!layer.matches("dialog.soc-panel")) return false;
+  return !!(
+    layer.querySelector("fieldset.soc-body:disabled") ||
+    action(layer, "button:disabled", "正在加入…") ||
+    action(layer, "button:disabled", "正在报名…")
+  );
+}
+
+function mapDraft(panel: Element) {
+  // The chat draft survives closing the map, but an unsaved card stat in the
+  // mounted piece inspector is local to that input and would be discarded.
+  return Array.from(
+    panel.querySelectorAll<HTMLInputElement>(
+      '.tw-card form input[name="current"]',
+    ),
+  ).some((field) => field.value !== field.defaultValue);
+}
+
 const edited = new WeakSet<Element>();
 function rememberEdit(event: Event) {
   const target = event.target;
@@ -51,16 +129,21 @@ function rememberEdit(event: Event) {
   const layer = target.closest(modal);
   if (
     !layer ||
-    layer.matches(".quick-rules-dialog") ||
-    target.matches('input[type="search"]')
+    layer.matches(".quick-rules-dialog, dialog.android-options") ||
+    target.matches(
+      'input[type="search"], .music-local input[type="range"], .soc-check input[type="checkbox"]',
+    )
   )
     return;
+  // A successful friend request clears its controlled input. Inspect the
+  // current draft at Back time instead of permanently locking this panel.
+  if (target.matches(".soc-panel form.soc-row input")) return;
   // React controlled fields can update defaultValue; comparing values at Back
   // time misses changes. Colour/preset pickers also edit by button, not input.
   if (
     event.type === "click" &&
     !target.closest(
-      ".cb-modal form button, .tm-design button, .abyss-emoji-picker button",
+      ".cb-modal form button, .tm-design button, .tm-fitting button, .tm-editor-dialog button[aria-pressed], .p-forge-rules button, .workshop-review fieldset button, .abyss-emoji-picker button",
     )
   )
     return;
@@ -86,7 +169,9 @@ function dismiss(button: HTMLButtonElement | null) {
   if (
     !button ||
     !visible(button) ||
-    button.matches(':disabled, [aria-disabled="true"]') ||
+    button.matches(
+      ':disabled, [aria-disabled="true"], .soc-danger, .tm-danger',
+    ) ||
     button.closest('[aria-busy="true"]') ||
     button.form ||
     (button.hasAttribute("type") && button.type !== "button")
@@ -116,10 +201,17 @@ function back(): boolean {
     const layer = top ?? (dialogs.length === 1 ? dialogs[0] : null);
     if (
       layer &&
+      !layer.matches('[role="alertdialog"]') &&
+      !dialogs.some((other) => other !== layer && layer.contains(other)) &&
       !edited.has(layer) &&
-      !layer.querySelector('[aria-busy="true"]')
+      !busy(layer)
     ) {
-      const close = layer.querySelector<HTMLButtonElement>(controls);
+      if (
+        layer.querySelector<HTMLInputElement>(".soc-panel form.soc-row input")
+          ?.value
+      )
+        return true;
+      const close = closeControl(layer);
       if (close?.closest(modal) === layer) dismiss(close);
     }
     return true;
@@ -127,6 +219,7 @@ function back(): boolean {
   for (const [selector, control] of panels) {
     const panel = Array.from(document.querySelectorAll(selector)).find(visible);
     if (panel) {
+      if (busy(panel) || (panel.matches(".tw") && mapDraft(panel))) return true;
       dismiss(panel.querySelector<HTMLButtonElement>(control));
       return true;
     }
@@ -136,8 +229,22 @@ function back(): boolean {
       'button.platform-scrim[aria-label="关闭侧边菜单"], button.sidebar-scrim[aria-label="关闭菜单"], .m2-room .chat-toolbar > button.ta-kit-toggle[type="button"][aria-expanded="true"]',
     ),
   ).find(visible);
-  if (!menu) return false;
-  dismiss(menu);
+  if (menu) {
+    dismiss(menu);
+    return true;
+  }
+  // The owner waits for the iframe's local save acknowledgement. Never use
+  // history, reach into the iframe, or fall through while it is starting up.
+  const workshop = Array.from(document.querySelectorAll(".card-workshop")).find(
+    visible,
+  );
+  if (!workshop) return false;
+  if (!busy(workshop))
+    dismiss(
+      workshop.querySelector<HTMLButtonElement>(
+        ':scope > header > button[type="button"][data-workshop-back]',
+      ),
+    );
   return true;
 }
 
@@ -148,7 +255,7 @@ function install() {
   document.addEventListener(
     "close",
     (event) => {
-      if (event.target instanceof HTMLDialogElement)
+      if (event.target instanceof HTMLDialogElement && !event.target.open)
         edited.delete(event.target);
     },
     true,

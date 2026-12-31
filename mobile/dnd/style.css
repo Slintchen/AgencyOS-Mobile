@@ -1,0 +1,130 @@
+/* The module owns its document. Give the existing editor the full viewport
+   without reparenting or reloading the frame or changing the save handshake. */
+@media (max-width: 760px), (max-height: 525px) {
+  /* Keep the module's licence notice and menu in the existing flex column. */
+  html.agency-android
+    .platform-main-wrap:has(> .platform-page > .card-workshop) {
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  html.agency-android
+    .platform-main-wrap:has(> .platform-page > .card-workshop)
+    > .platform-topbar {
+    flex: none;
+    height: auto;
+    min-height: 48px;
+  }
+
+  html.agency-android .platform-page:has(> .card-workshop) {
+    max-width: none;
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+  }
+
+  html.agency-android .platform-page:has(> .card-workshop) > .card-workshop {
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 0;
+    padding: 0 env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0)
+      env(safe-area-inset-left, 0);
+    gap: 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  html.agency-android .card-workshop > header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    flex: none;
+    padding: 4px 6px 6px;
+    gap: 4px;
+    background: var(--p-surface);
+  }
+
+  html.agency-android .card-workshop > header > h1 {
+    order: -1;
+    flex: 0 0 100%;
+    font-size: 14px;
+    flex-wrap: nowrap;
+  }
+
+  html.agency-android .card-workshop > header > h1 span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html.agency-android .card-workshop > header > .p-btn,
+  html.agency-android .card-workshop > header .p-forge-rules .p-btn {
+    padding-inline: 6px;
+    font-size: 14px;
+    letter-spacing: normal;
+    gap: 3px;
+  }
+
+  html.agency-android .card-workshop > header > .p-btn:first-child span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  html.agency-android .card-workshop > header > .p-btn.primary {
+    margin-left: auto;
+  }
+
+  html.agency-android .card-workshop > p {
+    padding-inline: 8px;
+    line-height: 1.4;
+  }
+
+  html.agency-android .card-workshop > iframe {
+    min-height: 55%;
+    border-inline: 0;
+  }
+
+  html.agency-android .card-workshop dialog.workshop-review {
+    box-sizing: border-box;
+    max-width: calc(100% - 16px);
+    max-height: calc(100dvh - 24px);
+    padding: 12px;
+    overscroll-behavior: contain;
+  }
+
+  html.agency-android .card-workshop .workshop-review fieldset label {
+    min-height: 44px;
+  }
+
+  html.agency-android .card-workshop .workshop-review .workshop-submit {
+    bottom: -12px;
+  }
+
+  /* Keep all five paper tabs and the return control in reach on a narrow leaf. */
+  html.agency-android
+    [data-android-directory="sheet"]
+    .pc-book
+    .pc-tabs
+    button {
+    min-width: 44px;
+    flex: 1 0 44px;
+    padding-inline: 1px;
+  }
+}
+
+@media (max-height: 525px) {
+  html.agency-android .card-workshop > header > h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  html.agency-android .card-workshop > header {
+    position: static;
+  }
+}

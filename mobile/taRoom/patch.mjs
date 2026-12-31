@@ -13,7 +13,8 @@ export function transform(id, code) {
                   user && id && mission?.id === id && (isHost || isParticipant || isObserver) && (
                     <FieldKit
                       role={isHost ? "host" : isParticipant ? "player" : "observer"}
-                      summary={mission.summary}
+                      mission={mission}
+                      participants={room.data?.participants ?? []}
                       chaos={isHost || isObserver ? mission.chaos : undefined}
                       qa={room.data?.qaRemaining}
                       unlimited={room.data?.unlimitedQa === true}

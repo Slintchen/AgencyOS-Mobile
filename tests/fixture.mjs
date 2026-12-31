@@ -147,7 +147,8 @@ async function main() {
   try {
     process.env.AGENCY_SCENARIO_STORE = join(scratch, "store");
     process.env.AGENCY_SMTP_KEY_FILE = join(scratch, "smtp.key");
-    for (const key of ["COC7_NETEASE_API_URL", "COC7_MUSIC_COOKIE_KEY", "TRUST_PROXY", "AGENCY_VALIDATE_CONTRACT"]) {
+    process.env.AGENCY_SOCIAL_KEY_FILE = join(scratch, "social.key");
+    for (const key of ["AGENCY_MUSIC_NETEASE", "AGENCY_MUSIC_CATALOG", "COC7_NETEASE_API_URL", "COC7_MUSIC_COOKIE_KEY", "TRUST_PROXY", "AGENCY_VALIDATE_CONTRACT"]) {
       delete process.env[key];
     }
     await mkdir(join(scratch, "store/scenarios"), { recursive: true });

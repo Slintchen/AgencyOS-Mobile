@@ -26,6 +26,7 @@ html.agency-android .ta-kit button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 44px;
   gap: 4px;
   padding: 5px 8px;
   color: var(--red);
@@ -56,11 +57,49 @@ html.agency-android .ta-kit {
 }
 
 html.agency-android .ta-kit-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 94px), 1fr));
+  gap: 2px;
   margin: 0 -6px 6px;
   border-bottom: 1px solid var(--line);
+}
+
+html.agency-android .ta-kit-actions button {
+  padding-inline: 3px;
+  white-space: normal;
+}
+
+html.agency-android .ta-kit-qa,
+html.agency-android .ta-kit-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 84px), 1fr));
+  gap: 6px;
+  padding: 0;
+  margin: 8px 0;
+  list-style: none;
+}
+
+html.agency-android .ta-kit-qa div,
+html.agency-android .ta-kit-roster li {
+  padding: 5px 8px;
+  background: var(--paper, white);
+  border-radius: 6px;
+}
+
+html.agency-android .ta-kit-qa div {
+  display: flex;
+  justify-content: space-between;
+}
+
+html.agency-android .ta-kit-qa dd {
+  margin: 0;
+  color: var(--red);
+  font-weight: 700;
+}
+
+html.agency-android .ta-kit-mission time {
+  display: block;
+  font-variant-numeric: tabular-nums;
 }
 
 html.agency-android .ta-kit button:active,

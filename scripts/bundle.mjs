@@ -1,11 +1,11 @@
 // Run with Node 22.18+ (native TypeScript loading) and the Web workspace's installed dependencies.
-import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { loadExtensions, mobile } from "./extensions.mjs";
 
 const shared = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
-const mobile = path.join(shared, "mobile");
 const android = path.resolve(shared, "../AgencyOS-Android");
 const harmony = path.resolve(shared, "../AgencyOS-HarmonyOS");
 const platform = process.env.AGENCYOS_PLATFORM || "android";
@@ -39,23 +39,7 @@ const { build, mergeConfig, normalizePath } = await import(
 // Loading the config natively avoids Vite's temporary config bundle in the read-only checkout.
 const { default: configure } = await import(pathToFileURL(path.join(web, "vite.config.ts")));
 const upstream = await configure({ command: "build", mode: "production" });
-const directories = readdirSync(mobile, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name)
-  .sort();
-const imports = [];
-const patches = [];
-for (const dir of directories) {
-  if (existsSync(path.join(mobile, dir, "index.ts"))) {
-    imports.push(`import ${JSON.stringify(`@android/${dir}/index.ts`)};`);
-  }
-  const patch = path.join(mobile, dir, "patch.mjs");
-  if (existsSync(patch)) {
-    const { transform } = await import(pathToFileURL(patch));
-    if (typeof transform !== "function") throw new TypeError(`${patch} must export transform`);
-    patches.push({ patch, transform });
-  }
-}
+const extend = await loadExtensions();
 
 const publicAssets = [
   /^(?:agencyos-\d+\.png|favicon\.svg|manifest\.webmanifest|module\.json)$/,
@@ -71,13 +55,7 @@ const mobilePlugin = {
   transform(source, id) {
     if (id.includes("\0") || id.includes("?")) return;
     const file = normalizePath(path.relative(web, id));
-    if (!file.startsWith("src/")) return;
-    let code = source;
-    for (const { patch, transform } of patches) {
-      code = transform(file, code);
-      if (typeof code !== "string") throw new TypeError(`${patch}: expected a string for ${file}`);
-    }
-    if (file === "src/main.tsx") code += `\n${imports.join("\n")}\n`;
+    const code = extend(file, source);
     if (code !== source) return { code, map: null };
   },
   transformIndexHtml(html) {

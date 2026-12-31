@@ -1,4 +1,4 @@
-# AgencyOS Mobile · 0.1.0
+# AgencyOS Mobile · Android 0.3.0 配套版
 
 Android 和 HarmonyOS 共用的移动界面、构建脚本与桌面回归。它不是独立服务，也不包含用户数据。上游 Web 负责路由、业务逻辑、消息与权限；这里维护移动端样式、表单和工具侧挂。原生宿主负责选服、同源资源、返回、文件及设备联调。
 
@@ -6,7 +6,7 @@ Android 和 HarmonyOS 共用的移动界面、构建脚本与桌面回归。它�
 
 在本仓同级检出所需的 `AgencyOS-Android` 或 `AgencyOS-HarmonyOS`，不必同时具备两端。`AGENCYOS_ROOT` 指向已有依赖的 AgencyOS Web 工作树。Node 22.18+，测试另需已构建的上游服务与模块 SDK、Python 3.10+、Playwright/Chromium、回环 MongoDB。
 
-上游版本 `51805bace0c9e52042132274a8685929d1cf0103`，另需 M1–M3.5 移动适配。已包含适配的工作树切勿重复套用。否则在该版本的干净临时检出根目录，依次 `git apply --check ../AgencyOS-Mobile/docs/mobile-base.patch`、`git apply ../AgencyOS-Mobile/docs/mobile-base.patch`。只含 40 个前端文件，规范化后 apps/web/src 树 `53be3537549f1374af3140ce8df1b4e428687bb1`。
+本次使用 AgencyOS `e65bafc0ee81505af2817e0b96e389c12950b368`，已包含移动适配和公开聊天草稿。不要叠加早期 `mobile-base.patch`。报名表单和通用桌已改为显式扩展点，其他页面仍有少量源码锚点；详见 [移动扩展约定](docs/mobile-extensions.md)。
 
 ## 构建契约
 
@@ -21,6 +21,9 @@ Android 和 HarmonyOS 共用的移动界面、构建脚本与桌面回归。它�
 ```powershell
 $env:AGENCYOS_ROOT='D:\AI Project\AgencyOS\.agents\worktrees\rc-01-store-01'
 node tests/clone.mjs
+node mobile/compat/test.mjs
+# 有两个宿主时，依次检查并重新构建两个宿主的内嵌页面，不签原生包
+node scripts/check-both.mjs
 python mobile/lifecycle/test_back.py
 node tests/fixture.mjs
 ```
